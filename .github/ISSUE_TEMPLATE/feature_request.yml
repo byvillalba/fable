@@ -1,0 +1,41 @@
+name: Feature request
+description: An idea for a module, a command or the dashboard.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should it solve?
+      description: Describe the daily work in your server that is too slow today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How should it work? Commands, buttons, settings, defaults.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Moderation
+        - Security
+        - Welcome and invites
+        - Roles and team
+        - Applications
+        - Message builder
+        - Voice channels
+        - Slow mode and auto delete
+        - Fable Connect dashboard
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+    validations:
+      required: false
