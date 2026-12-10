@@ -26,6 +26,7 @@ import {
 } from '../lib/roleSelection/index.js';
 import {
   checkYourDirectMessages,
+  fableCouldNotEditTheMessage,
   fableCouldNotSendTheMessage,
   fableCouldNotSendYouADirect,
   nothingToChangeYourRolesAlreadyMatch,
@@ -247,6 +248,19 @@ export async function handleComponent(interaction, client, stores) {
       ...body,
       flags: (body.flags | (ephemeral ? MessageFlags.Ephemeral : 0)) || undefined,
     });
+    return;
+  }
+
+  // The message that carries the button is replaced for everyone.
+  if (action.type === 'edit') {
+    try {
+      await interaction.update(body);
+    } catch (error) {
+      console.warn('[components] Could not edit the message:', error.message);
+      await interaction
+        .reply(containerPayload(fableCouldNotEditTheMessage, { tone: 'error' }))
+        .catch(() => {});
+    }
     return;
   }
 

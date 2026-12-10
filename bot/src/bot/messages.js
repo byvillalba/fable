@@ -10,6 +10,8 @@ export const checkYourDirectMessages = 'Check your direct messages.';
 export const fableCouldNotSendTheMessage = 'Fable could not send the message to that channel.';
 /** Fable could not send you a direct message. Your privacy settings may block it. */
 export const fableCouldNotSendYouADirect = 'Fable could not send you a direct message. Your privacy settings may block it.';
+/** Fable could not edit the message. It may be gone or not belong to Fable. */
+export const fableCouldNotEditTheMessage = 'Fable could not edit this message.';
 /** Nothing to change – your roles already match. */
 export const nothingToChangeYourRolesAlreadyMatch = 'Nothing to change – your roles already match.';
 /** Roles can only be changed in a server. */
