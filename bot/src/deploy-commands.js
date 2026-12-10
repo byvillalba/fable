@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { REST, Routes } from 'discord.js';
 import { loadConfig } from './config.js';
 import { loadCommands } from './lib/core/commands.js';
+import { writeCommandCatalog } from './lib/core/catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,6 +46,23 @@ async function main() {
       failed = true;
       console.error(`❌ Registration failed ${label}: ${error.message}`);
     }
+  }
+
+  try {
+    const catalog = await writeCommandCatalog({
+      commandsDir: path.join(__dirname, 'commands'),
+      contentPath: path.join(__dirname, '../../content/commands.json'),
+      outputPath: path.join(__dirname, '../../content/commands.generated.json'),
+    });
+    console.log(`Command catalog updated: ${catalog.count} commands.`);
+    if (catalog.missing.length) {
+      console.warn(`Commands without a description: ${catalog.missing.join(', ')}`);
+    }
+    if (catalog.stale.length) {
+      console.warn(`Descriptions without a command: ${catalog.stale.join(', ')}`);
+    }
+  } catch (error) {
+    console.warn(`Command catalog not updated: ${error.message}`);
   }
 
   if (!guildIds.length) {
