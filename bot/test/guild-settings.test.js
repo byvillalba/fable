@@ -108,7 +108,11 @@ test('invite log messages can be embeds or components', async () => {
       channelId: CHANNEL_A,
       mode: 'embed',
       message: '{user} joined',
-      embed: { title: 'Welcome to {server}', description: 'Invited by {inviterName}', color: '#112233' },
+      embed: {
+        title: 'Welcome to {server}',
+        description: 'Invited by {inviterName} · {inviteCount} invites',
+        color: '#112233',
+      },
       buttons: [],
       select: null,
       nodes: [],
@@ -116,9 +120,9 @@ test('invite log messages can be embeds or components', async () => {
 
     assert.equal(store.get(GUILD_A).mode, 'embed');
     assert.equal(store.hasMessage(GUILD_A), true);
-    const embed = renderInviteEmbed(store.get(GUILD_A).embed, member, invite);
+    const embed = renderInviteEmbed(store.get(GUILD_A).embed, member, invite, 12);
     assert.equal(embed.title, 'Welcome to Test Server');
-    assert.equal(embed.description, 'Invited by Ana');
+    assert.equal(embed.description, 'Invited by Ana · 12 invites');
 
     await store.update(GUILD_A, {
       mode: 'components',
