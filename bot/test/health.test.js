@@ -15,6 +15,9 @@ test('the public health response carries uptime, ping and guilds', async () => {
       isReady: () => true,
       ws: { ping: 42.6 },
       guilds: { cache: { size: 2 } },
+      user: {
+        displayAvatarURL: () => 'https://cdn.discordapp.com/avatars/1/avatar.png',
+      },
     },
     version: '1.0.0',
   };
@@ -26,6 +29,7 @@ test('the public health response carries uptime, ping and guilds', async () => {
   assert.equal(response.version, '1.0.0');
   assert.equal(response.ping, 43);
   assert.equal(response.guilds, 2);
+  assert.equal(response.avatar, 'https://cdn.discordapp.com/avatars/1/avatar.png');
   assert.ok(Number.isInteger(response.uptime));
   assert.ok(response.uptime >= 0);
 });

@@ -24,6 +24,7 @@ export async function getHealth(context, req, res, session, params) {
     uptime: Math.round(process.uptime()),
     ping: Number.isFinite(ping) && ping >= 0 ? Math.round(ping) : null,
     guilds: Number.isFinite(guilds) ? guilds : null,
+    avatar: context.client.user?.displayAvatarURL?.({ size: 128, extension: 'png' }) ?? null,
     connect: {
       registered: Boolean(trust?.registered),
       policyFresh: trust ? !trust.policyExpired() : false,
