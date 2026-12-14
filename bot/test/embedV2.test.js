@@ -24,6 +24,19 @@ test('embed content becomes a container with text displays', () => {
   assert.equal(JSON.stringify(container).includes('"embeds"'), false);
 });
 
+test('an embed timestamp follows the saved date and time format', () => {
+  const container = embedContainer(
+    {
+      footer: { text: 'Log' },
+      timestamp: new Date(2026, 11, 24, 18, 5, 9).toISOString(),
+    },
+    { datetime: { datePattern: 'YYYY-MM-DD', timePattern: 'hh:mm A' } },
+  ).toJSON();
+
+  assert.match(JSON.stringify(container), /2026-12-24, 06:05 PM/);
+  assert.doesNotMatch(JSON.stringify(container), /<t:/);
+});
+
 test('text and embed content share one Components V2 payload', () => {
   const payload = messageV2Payload({ content: 'Hello', embed });
   assert.equal(payload.flags, MessageFlags.IsComponentsV2);

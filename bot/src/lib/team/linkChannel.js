@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { getConnectTrust } from '../core/connectTrust.js';
 import { COLORS } from '../shared/colors.js';
+import { formatDate } from '../shared/dateFormat.js';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -49,14 +50,13 @@ export function teamLinkJoinUrl(joinBase, token, deploymentId = '') {
 }
 
 /** The Components V2 message that keeps the link in the team channel. */
-export function buildTeamLinkMessage({ guildName, url, expiresAt }) {
-  const expires = Math.floor(Number(expiresAt) / 1000);
+export function buildTeamLinkMessage({ guildName, url, expiresAt, datetime }) {
   const container = new ContainerBuilder()
     .setAccentColor(TEAM_LINK_ACCENT)
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent('## Server team dashboard'),
       new TextDisplayBuilder().setContent(
-        `Members with the allowed roles can open the dashboard of **${guildName}** with this link. It is valid until <t:${expires}:D> and renews automatically while auto-renew is on.\n\n${url}`,
+        `Members with the allowed roles can open the dashboard of **${guildName}** with this link. It is valid until ${formatDate(expiresAt, datetime)} and renews automatically while auto-renew is on.\n\n${url}`,
       ),
     )
     .addActionRowComponents(
@@ -128,6 +128,7 @@ export async function postTeamLinkMessage(context, guildId, access) {
     guildName: guild?.name ?? 'this server',
     url,
     expiresAt: teamLink.expiresAt,
+    datetime: context.settings?.get?.(guildId)?.datetime,
   });
 
   if (teamChannel.messageId) {

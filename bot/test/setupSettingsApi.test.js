@@ -1,5 +1,5 @@
 /**
- * The /setup block of the general settings: defaults, saving and validation.
+ * General settings: the /setup block and the date/time format.
  */
 
 import assert from 'node:assert/strict';
@@ -12,6 +12,8 @@ import test from 'node:test';
 import { createApiServer } from '../src/api.js';
 import { closeDatabase, openDatabase } from '../src/lib/core/database.js';
 import { SettingsStore } from '../src/lib/settings/index.js';
+
+const DEFAULT_DATETIME = { datePattern: 'DD.MM.YYYY', timePattern: 'HH:mm' };
 
 const SECRET = 'test-session-secret';
 const GUILD_ID = '123456789012345678';
@@ -213,5 +215,107 @@ test('the /setup settings need a session and the matching server', async () => {
       token: sessionToken([], stranger),
     });
     assert.equal(noGuildClaim.status, 403);
+  });
+});
+
+test('a fresh server uses the Swiss date and time format', async () => {
+  await withServer(async ({ base, settings }) => {
+    const response = await call(base, settingsPath, { token: sessionToken([GUILD_ID]) });
+    assert.equal(response.status, 200);
+
+    const payload = await response.json();
+    assert.deepEqual(payload.settings.datetime, DEFAULT_DATETIME);
+    assert.deepEqual(settings.get(GUILD_ID).datetime, DEFAULT_DATETIME);
+  });
+});
+
+test('the date and time format is saved per server and survives a reload', async () => {
+  await withServer(async ({ base, settings, db }) => {
+    const token = sessionToken([GUILD_ID]);
+    const custom = { datePattern: 'YYYY-MM-DD', timePattern: 'hh:mm A' };
+    const saved = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: custom },
+    });
+    assert.equal(saved.status, 200);
+    assert.deepEqual((await saved.json()).settings.datetime, custom);
+    assert.deepEqual(settings.get(GUILD_ID).datetime, custom);
+
+    const reloaded = new SettingsStore(db);
+    await reloaded.load();
+    assert.deepEqual(reloaded.get(GUILD_ID).datetime, custom);
+    assert.deepEqual(reloaded.get('999999999999999999').datetime, DEFAULT_DATETIME);
+
+    // A request without a datetime block changes nothing.
+    await call(base, settingsPath, { token, method: 'POST', body: { confirmBeforeSend: true } });
+    assert.deepEqual(settings.get(GUILD_ID).datetime, custom);
+  });
+});
+
+test('one date or time field can change without the other', async () => {
+  await withServer(async ({ base, settings }) => {
+    const token = sessionToken([GUILD_ID]);
+
+    await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: { timePattern: 'HH:mm:ss' } },
+    });
+    assert.deepEqual(settings.get(GUILD_ID).datetime, {
+      datePattern: DEFAULT_DATETIME.datePattern,
+      timePattern: 'HH:mm:ss',
+    });
+
+    await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: { datePattern: 'DD/MM/YYYY' } },
+    });
+    assert.deepEqual(settings.get(GUILD_ID).datetime, {
+      datePattern: 'DD/MM/YYYY',
+      timePattern: 'HH:mm:ss',
+    });
+  });
+});
+
+test('an invalid date or time format is rejected with 400', async () => {
+  await withServer(async ({ base, settings }) => {
+    const token = sessionToken([GUILD_ID]);
+
+    const notAnObject = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: 'CH' },
+    });
+    assert.equal(notAnObject.status, 400);
+    assert.match((await notAnObject.json()).error, /datetime must be an object/);
+
+    const missingYear = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: { datePattern: 'DD.MM', timePattern: 'HH:mm' } },
+    });
+    assert.equal(missingYear.status, 400);
+    assert.match((await missingYear.json()).error, /DD, MM and YYYY/);
+
+    const amPmOn24Hour = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: { datePattern: 'DD.MM.YYYY', timePattern: 'HH:mm A' } },
+    });
+    assert.equal(amPmOn24Hour.status, 400);
+    assert.match((await amPmOn24Hour.json()).error, /only with hh/);
+
+    const unknownToken = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { datetime: { datePattern: 'DD.MM.YY', timePattern: 'HH:mm' } },
+    });
+    assert.equal(unknownToken.status, 400);
+    assert.match((await unknownToken.json()).error, /may only use/);
+
+    // Nothing of a rejected request is stored.
+    assert.deepEqual(settings.get(GUILD_ID).datetime, DEFAULT_DATETIME);
   });
 });

@@ -1,5 +1,6 @@
 import { writeAppState } from '../core/database.js';
 import { EMPTY_ACCESS, normalizeAccess } from '../core/dashboardAccess.js';
+import { DEFAULT_DATETIME, normalizeDateTime } from '../shared/dateFormat.js';
 import { SERVER_REQUIRED } from '../shared/messages.js';
 
 /** How many roles may use the /setup command. */
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   modules: Object.freeze({ team: true, content: true }),
   access: EMPTY_ACCESS,
   setup: Object.freeze({ enabled: true, roleIds: Object.freeze([]) }),
+  datetime: DEFAULT_DATETIME,
 });
 
 /**
@@ -58,6 +60,7 @@ function normalize(input, fallback = DEFAULT_SETTINGS) {
     modules: normalizeModules(input?.modules, fallback.modules),
     access: normalizeAccess(input?.access, fallback.access),
     setup: normalizeSetup(input?.setup, fallback.setup),
+    datetime: normalizeDateTime(input?.datetime, fallback.datetime),
   };
 }
 
