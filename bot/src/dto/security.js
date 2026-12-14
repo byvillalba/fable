@@ -16,6 +16,7 @@ export function securityPayload(context, guild) {
     enabled: state.enabled,
     candyEnabled: state.candyEnabled,
     candyChannelId: state.candyChannelId,
+    candyLogChannelId: state.candyLogChannelId,
     spamAction: state.spamAction,
     checks: state.checks,
     softbanCount: state.softbanCount,

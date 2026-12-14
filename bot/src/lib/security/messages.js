@@ -12,8 +12,26 @@ export const automaticSecurityAction = 'Automatic security action.';
 export const automaticSecurityPostedInTheFreeCandy = 'Automatic security: posted in the Free Candy for Spammers channel.';
 /** Automatic security: softban finished, the account is unbanned immediately. */
 export const securitySoftbanDone = 'Automatic security: softban finished, the account is unbanned immediately.';
-/** Do not send messages in this channel. */
-export const doNotSendMessagesInThisChannel = 'Do not send messages in this channel.';
+/** The headline of the trap-channel panel, in capital letters. */
+export const doNotSendMessagesInThisChannel = 'DO NOT SEND MESSAGES IN THIS CHANNEL';
+/** The short explanation under the headline of the trap-channel panel. */
+export const trapChannelNote =
+  'This channel catches spam bots. They post their adverts and links here, away from the ' +
+  'normal channels. **Every message you send here causes an immediate softban.**';
+/** What is this exactly? */
+export const whatIsThisExactly = 'What is this exactly?';
+/** The long answer behind the button of the trap-channel panel. */
+export const trapChannelExplanation =
+  'This channel is not for normal talk. Fable watches it, and it is a trap for spam bots ' +
+  'and for accounts that were taken over.\n\n' +
+  'Bots and stolen accounts post adverts and links here without reading the channel. ' +
+  'One message is enough:\n' +
+  '- Fable bans the account.\n' +
+  '- Fable deletes its messages from the last 7 days.\n' +
+  '- Fable unbans the account right away.\n\n' +
+  'A ban is used because a kick cannot delete messages. The unban means the account is ' +
+  'not blocked forever: after the owner has secured it again, the member can join the ' +
+  'server again.';
 /** First message contained two or more images. */
 export const firstMessageContainedTwoOrMoreImages = 'First message contained two or more images.';
 /** Posted in the Free Candy for Spammers channel. */

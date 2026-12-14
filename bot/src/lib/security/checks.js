@@ -59,6 +59,7 @@ export function normalize(input) {
     enabled: Boolean(input?.enabled),
     candyEnabled: Boolean(input?.candyEnabled),
     candyChannelId: String(input?.candyChannelId ?? '').slice(0, MAX_ID_LENGTH),
+    candyLogChannelId: String(input?.candyLogChannelId ?? '').slice(0, MAX_ID_LENGTH),
     candyMessageId: String(input?.candyMessageId ?? '').slice(0, MAX_ID_LENGTH),
     spamAction: normalizeSecurityAction(input?.spamAction),
     checks: normalizeSecurityChecks(input?.checks),

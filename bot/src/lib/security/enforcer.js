@@ -129,8 +129,17 @@ export class SecurityEnforcer {
     const state = interaction.guildId
       ? this.security.get(interaction.guildId)
       : { softbanCount: 0 };
-    await interaction.reply(candyInfoPayload(state.softbanCount));
+    await interaction.reply(candyInfoPayload(state));
     return true;
+  }
+
+  /**
+   * Where a trap-channel action is logged: the log channel set for the trap
+   * channel, or the moderation log channel when no separate one is set.
+   */
+  candyLogTarget(guildId) {
+    const channelId = this.security.get(guildId).candyLogChannelId;
+    return channelId ? { getLogChannelId: () => channelId } : this.moderation;
   }
 
   async resolveMember(message) {
@@ -291,7 +300,7 @@ export class SecurityEnforcer {
 
       await logModAction({
         client: this.client,
-        moderation: this.moderation,
+        moderation: this.candyLogTarget(guild.id),
         guild,
         action: 'ban',
         targetUser: member.user,
@@ -345,7 +354,7 @@ export class SecurityEnforcer {
         return { ok: false, message: trapChannelIsNotAvailable };
       }
 
-      const container = candyPanelContainer(state.softbanCount);
+      const container = candyPanelContainer(state);
       const payload = {
         flags: MessageFlags.IsComponentsV2,
         components: [container],
@@ -406,7 +415,7 @@ export class SecurityEnforcer {
       if (!channel?.messages?.fetch) return;
       const message = await channel.messages.fetch(state.candyMessageId).catch(() => null);
       if (!message) return;
-      await message.edit({ components: [candyPanelContainer(state.softbanCount)] });
+      await message.edit({ components: [candyPanelContainer(state)] });
     } catch (error) {
       console.warn('[security] Could not update the trap-channel count:', error.message);
     }
