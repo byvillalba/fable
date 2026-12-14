@@ -8,6 +8,7 @@
 import { Events } from 'discord.js';
 import { sweepArchivedApplications } from '../../lib/applications/index.js';
 import { getConnectTrust } from '../../lib/core/connectTrust.js';
+import { clearStalePreviews } from '../../lib/publishing/index.js';
 import { ensureRoleMenuResetAction } from '../../lib/roleSelection/index.js';
 import {
   pruneInviteStats,
@@ -87,6 +88,16 @@ export function registerClientReady(client, stores) {
       const result = await stores.securityEnforcer.syncCandyPanel(guild);
       if (!result.ok) {
         console.warn(`[security] Could not restore the panel in ${guild.name}:`, result.message);
+      }
+    }
+
+    // A publishing preview lives in memory only, so a restart leaves every
+    // preview message of a team channel without a draft behind it.
+    for (const guild of readyClient.guilds.cache.values()) {
+      try {
+        await clearStalePreviews(readyClient, stores.publishing, guild.id);
+      } catch (error) {
+        console.warn(`[publishing] Could not clear the old previews in ${guild.name}:`, error.message);
       }
     }
 

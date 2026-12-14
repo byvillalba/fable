@@ -36,8 +36,10 @@ export const DASHBOARD_MODULES = Object.freeze([
   { id: 'applications', label: 'Applications' },
   { id: 'monitoring', label: 'Monitoring' },
   { id: 'messages', label: 'Messages' },
+  { id: 'publishing', label: 'Publishing' },
   { id: 'role-selection', label: 'Role Selection' },
   { id: 'actions', label: 'Buttons' },
+  { id: 'canvas', label: 'Canvas' },
 ]);
 
 export const MODULE_IDS = Object.freeze(DASHBOARD_MODULES.map((module) => module.id));

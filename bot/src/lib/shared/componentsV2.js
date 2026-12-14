@@ -135,6 +135,8 @@ export function buildComponentsV2(nodes, actions, roleMenuContext = {}) {
 
   const guild = roleMenuContext.guild ?? null;
   const roleMenuStore = roleMenuContext.roleMenus ?? null;
+  // A preview keeps the look of every button but must not run an action yet.
+  const previewButtonId = String(roleMenuContext.previewButtonId ?? '');
   const dropdownRows = collectDropdownRows(nodes);
   if (dropdownRows.length > MAX_ROLE_MENUS) {
     throw new Error(`A message can include at most ${MAX_ROLE_MENUS} role menus.`);
@@ -267,6 +269,8 @@ export function buildComponentsV2(nodes, actions, roleMenuContext = {}) {
 
     if (style === ButtonStyle.Link) {
       builder.setURL(readUrl(button.url, `${label} URL`));
+    } else if (previewButtonId) {
+      builder.setCustomId(previewButtonId);
     } else if (isApplicationReviewCustomId(actionId)) {
       builder.setCustomId(actionId);
     } else if (reviewAction) {

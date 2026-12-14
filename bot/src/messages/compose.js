@@ -9,6 +9,8 @@
 import { HttpError } from '../http/errors.js';
 import { buildComponents, resolvePartComponents } from '../lib/shared/components.js';
 import { buildComponentsV2 } from '../lib/shared/componentsV2.js';
+import { readUploadAttachment } from '../lib/shared/uploads.js';
+import { dateTimeForGuild } from '../lib/shared/dateFormat.js';
 import { messageV2Payload } from '../lib/shared/embedV2.js';
 import { buildRoleMenuRows, roleMenuIds } from '../lib/roleSelection/index.js';
 import {
@@ -101,7 +103,18 @@ export function readColor(value, label) {
   return Number.parseInt(hex, 16);
 }
 
-export function buildEmbed(input) {
+/**
+ * Reads one uploaded embed image. `addUpload` attaches the file and returns the
+ * name the embed references as `attachment://<name>`.
+ */
+function readImageUpload(upload, label, addUpload) {
+  if (typeof addUpload !== 'function') {
+    throw new HttpError(400, `${label} needs a public URL in this message.`);
+  }
+  return `attachment://${addUpload(upload, label)}`;
+}
+
+export function buildEmbed(input, { addUpload } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new HttpError(400, 'embed must be a JSON object.');
   }
@@ -118,24 +131,35 @@ export function buildEmbed(input) {
 
   const authorName = readText(input.author?.name, 256, 'Author name');
   if (authorName) {
+    const authorIcon = input.authorIconUpload
+      ? readImageUpload(input.authorIconUpload, 'Author icon', addUpload)
+      : readUrl(input.author?.iconUrl, 'Author icon URL');
     embed.setAuthor({
       name: authorName,
-      iconURL: readUrl(input.author?.iconUrl, 'Author icon URL') ?? undefined,
+      iconURL: authorIcon ?? undefined,
     });
   }
 
   const footerText = readText(input.footer?.text, 2048, 'Footer text');
   if (footerText) {
+    const footerIcon = input.footerIconUpload
+      ? readImageUpload(input.footerIconUpload, 'Footer icon', addUpload)
+      : readUrl(input.footer?.iconUrl, 'Footer icon URL');
     embed.setFooter({
       text: footerText,
-      iconURL: readUrl(input.footer?.iconUrl, 'Footer icon URL') ?? undefined,
+      iconURL: footerIcon ?? undefined,
     });
   }
 
-  const imageUrl = readUrl(input.imageUrl, 'Image URL');
+  // An upload wins over the link: the file travels with the message.
+  const imageUrl = input.imageUpload
+    ? readImageUpload(input.imageUpload, 'Embed image', addUpload)
+    : readUrl(input.imageUrl, 'Image URL');
   if (imageUrl) embed.setImage(imageUrl);
 
-  const thumbnailUrl = readUrl(input.thumbnailUrl, 'Thumbnail URL');
+  const thumbnailUrl = input.thumbnailUpload
+    ? readImageUpload(input.thumbnailUpload, 'Embed thumbnail', addUpload)
+    : readUrl(input.thumbnailUrl, 'Thumbnail URL');
   if (thumbnailUrl) embed.setThumbnail(thumbnailUrl);
 
   let fields = [];
@@ -189,7 +213,12 @@ export function resolvePart(part, actions, index) {
 }
 
 /** Builds the Discord payload for one stored message part. */
-export function preparePartPayload(part, index, { actions, roleMenus, guild }) {
+export function preparePartPayload(
+  part,
+  index,
+  { actions, roleMenus, guild, previewButtonId = '' },
+) {
+  const datetime = dateTimeForGuild(guild);
   let roleMenuRows;
   try {
     roleMenuRows = buildRoleMenuRows(guild, roleMenus, part?.roleMenuIds);
@@ -201,7 +230,7 @@ export function preparePartPayload(part, index, { actions, roleMenus, guild }) {
     let built = { components: [], files: [] };
     if (Array.isArray(part.nodes) && part.nodes.length) {
       try {
-        built = buildComponentsV2(part.nodes, actions, { guild, roleMenus });
+        built = buildComponentsV2(part.nodes, actions, { guild, roleMenus, previewButtonId });
       } catch (error) {
         throw new HttpError(400, `Part ${index + 1}: ${error.message}`);
       }
@@ -222,9 +251,20 @@ export function preparePartPayload(part, index, { actions, roleMenus, guild }) {
   }
 
   const content = readText(part?.content, 2000, `Part ${index + 1} content`);
-  const embed = part?.embed ? buildEmbed(part.embed) : null;
+  // Uploaded embed images become attachments of this message.
+  const files = [];
+  const usedNames = new Set();
+  const embed = part?.embed
+    ? buildEmbed(part.embed, {
+        addUpload: (upload, label) => {
+          const attachment = readUploadAttachment(upload, label, usedNames);
+          files.push(new AttachmentBuilder(attachment.buffer, { name: attachment.name }));
+          return attachment.name;
+        },
+      })
+    : null;
   const resolved = resolvePart(part, actions, index);
-  const components = buildComponents(resolved);
+  const components = buildComponents(resolved, { previewButtonId });
   if (!content && !embed && !components.length && !roleMenuRows.length) {
     throw new HttpError(400, `Part ${index + 1} needs text, an embed, a button or a dropdown.`);
   }
@@ -233,8 +273,10 @@ export function preparePartPayload(part, index, { actions, roleMenus, guild }) {
     embed: embed?.data,
     rows: components,
     extraContainers: roleMenuRows,
+    files,
+    datetime,
   });
-  return v2 ?? { content, components };
+  return v2 ?? { content, components, files };
 }
 
 /** Collects every action used by a stored message part, including Components V2 rows. */

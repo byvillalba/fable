@@ -41,6 +41,7 @@ export function trackedGuildIds(stores) {
     ...stores.applications.listGuildIds(),
     ...stores.team.listGuildIds(),
     ...stores.teamMonitoring.listGuildIds(),
+    ...(stores.publishing?.listGuildIds?.() ?? []),
   ]) {
     if (guildId) ids.add(guildId);
   }
@@ -76,6 +77,8 @@ export async function purgeGuildData(stores, guildId) {
   stores.applications.removeForGuild(guildId);
   stores.team.removeForGuild(guildId);
   stores.teamMonitoring.removeForGuild(guildId);
+  await stores.canvas.removeForGuild(guildId);
+  await stores.publishing?.removeForGuild?.(guildId);
 }
 
 /** Applies the per-server invite retention to the stored day buckets. */

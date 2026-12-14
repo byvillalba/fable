@@ -10,6 +10,7 @@ import {
   ThumbnailBuilder,
 } from 'discord.js';
 import { COLORS, toneColor } from './colors.js';
+import { formatDateTime } from './dateFormat.js';
 import { TOO_MANY_COMPONENTS } from './messages.js';
 
 /** Discord allows at most 4000 characters of text per Components V2 message. */
@@ -35,12 +36,23 @@ function isHttpUrl(value) {
   }
 }
 
-/** Timestamps survive as Discord's relative time markup inside small text. */
-function timestampMarkup(value) {
+/**
+ * An image URL is a public link or an attachment of the same message. The
+ * dashboard sends uploaded images as `attachment://<name>`.
+ */
+function isImageUrl(value) {
+  const url = String(value ?? '').trim();
+  if (!url) return false;
+  if (url.startsWith('attachment://')) return url.length > 'attachment://'.length;
+  return isHttpUrl(url);
+}
+
+/** An embed timestamp becomes text in the server's saved date/time format. */
+function timestampMarkup(value, datetime) {
   if (!value) return '';
   const date = value === true ? new Date() : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return `<t:${Math.floor(date.getTime() / 1000)}:f>`;
+  return formatDateTime(date, datetime);
 }
 
 function addChild(container, child) {
@@ -62,7 +74,7 @@ function addChild(container, child) {
  * EmbedBuilder's `data`) into Components V2 children. The text budget is
  * shared across the whole message so Discord's 4000 character limit holds.
  */
-export function embedToV2Children(embed, budget = { text: 0 }) {
+export function embedToV2Children(embed, budget = { text: 0 }, { datetime } = {}) {
   const children = [];
   if (!embed || typeof embed !== 'object') return children;
 
@@ -85,7 +97,7 @@ export function embedToV2Children(embed, budget = { text: 0 }) {
   const description = write(embed.description);
   const thumbnail = embed.thumbnail?.url ?? embed.thumbnailUrl;
   if (description || thumbnail) {
-    if (isHttpUrl(thumbnail)) {
+    if (isImageUrl(thumbnail)) {
       const section = new SectionBuilder().addTextDisplayComponents(
         new TextDisplayBuilder().setContent(description || '\u200b'),
       );
@@ -116,7 +128,7 @@ export function embedToV2Children(embed, budget = { text: 0 }) {
   }
 
   const image = embed.image?.url ?? embed.imageUrl;
-  if (isHttpUrl(image)) {
+  if (isImageUrl(image)) {
     // A separator keeps the gallery visually apart from the text above.
     if (children.length) children.push(new SeparatorBuilder().setDivider(false));
     children.push(
@@ -127,7 +139,7 @@ export function embedToV2Children(embed, budget = { text: 0 }) {
   }
 
   const footerText = String(embed.footer?.text ?? '').trim();
-  const stamp = timestampMarkup(embed.timestamp);
+  const stamp = timestampMarkup(embed.timestamp, datetime);
   const footer = write([footerText, stamp].filter(Boolean).join(' • '));
   if (footer) children.push(new TextDisplayBuilder().setContent(`-# ${footer}`));
 
@@ -162,10 +174,10 @@ export function containerPayload(content, { ephemeral = true, tone = 'default', 
 }
 
 /** Builds a single container for a system message such as a log entry. */
-export function embedContainer(embed) {
+export function embedContainer(embed, { datetime } = {}) {
   const container = new ContainerBuilder();
   container.setAccentColor(parseColor(embed?.color) ?? COLORS.default);
-  for (const child of embedToV2Children(embed)) addChild(container, child);
+  for (const child of embedToV2Children(embed, { text: 0 }, { datetime })) addChild(container, child);
   return container;
 }
 
@@ -174,7 +186,7 @@ export function embedContainer(embed) {
  * action rows. Buttons have to live inside the container in V2 messages.
  * Returns null when there is no embed content, so plain text keeps working.
  */
-export function messageV2Payload({ content, embed, rows = [], extraContainers = [] }) {
+export function messageV2Payload({ content, embed, rows = [], extraContainers = [], files = [], datetime }) {
   if (!embed && !extraContainers.length) return null;
 
   const components = [];
@@ -195,7 +207,7 @@ export function messageV2Payload({ content, embed, rows = [], extraContainers = 
     }
 
     if (embed) {
-      for (const child of embedToV2Children(embed, budget)) {
+      for (const child of embedToV2Children(embed, budget, { datetime })) {
         if (children.length >= MAX_CONTAINER_CHILDREN) break;
         children.push(child);
       }
@@ -215,5 +227,8 @@ export function messageV2Payload({ content, embed, rows = [], extraContainers = 
     throw new Error(TOO_MANY_COMPONENTS);
   }
 
-  return { flags: MessageFlags.IsComponentsV2, components };
+  const payload = { flags: MessageFlags.IsComponentsV2, components };
+  // Uploaded embed images travel as attachments of the same message.
+  if (files.length) payload.files = files;
+  return payload;
 }

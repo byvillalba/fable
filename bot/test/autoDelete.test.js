@@ -181,6 +181,7 @@ const STORE_KEYS = [
   'applications',
   'team',
   'teamMonitoring',
+  'canvas',
 ];
 
 function stubStores({ autoDeleteIds = [] } = {}) {

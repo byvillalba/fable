@@ -12,6 +12,7 @@ import {
 } from '../../lib/applications/index.js';
 import { getConnectTrust } from '../../lib/core/connectTrust.js';
 import { containerPayload } from '../../lib/shared/embedV2.js';
+import { handlePublishingComponent, isPublishingId } from '../../lib/publishing/index.js';
 import { handleRoleMenuInteraction, isRoleMenuInteraction } from '../../lib/roleSelection/index.js';
 import { handleReportModal, isReportModal } from '../../lib/moderation/report.js';
 import { isCandyInfoInteraction } from '../../lib/security/index.js';
@@ -122,6 +123,18 @@ export function registerInteractionCreate(client, stores) {
         await handleReportModal(interaction, stores);
       } catch (error) {
         console.error('[report] Could not send a report:', error.message);
+      }
+      return;
+    }
+
+    // The publishing panel owns its own modals too: the fill form and the
+    // optional blocks of a preview. A modal submit is not a message component,
+    // so it needs its own branch before the general component handler.
+    if (interaction.isModalSubmit() && isPublishingId(interaction.customId)) {
+      try {
+        await handlePublishingComponent(interaction, { client, stores });
+      } catch (error) {
+        console.error('[publishing] Could not answer a modal:', error.message);
       }
       return;
     }

@@ -157,7 +157,11 @@ function roleMenuRowFromRaw(raw, roleMenus) {
   return { type: 'row', kind: 'dropdown', roleMenuId: menuId, buttons: [] };
 }
 
-function embedFromRaw(embed) {
+/**
+ * Reads one embed. `resolve` turns `attachment://<name>` into the link of the
+ * attachment in the same message, so an uploaded image loads as a link.
+ */
+function embedFromRaw(embed, resolve = (value) => String(value ?? '')) {
   if (!embed || typeof embed !== 'object') return null;
   const fields = (embed.fields || [])
     .slice(0, 25)
@@ -174,14 +178,14 @@ function embedFromRaw(embed) {
     color: hexColor(embed.color) || COLOR_HEX.fallback,
     author: {
       name: cutText(embed.author?.name, 256),
-      iconUrl: String(embed.author?.icon_url ?? ''),
+      iconUrl: resolve(embed.author?.icon_url),
     },
     footer: {
       text: cutText(embed.footer?.text, 2048),
-      iconUrl: String(embed.footer?.icon_url ?? ''),
+      iconUrl: resolve(embed.footer?.icon_url),
     },
-    imageUrl: String(embed.image?.url ?? ''),
-    thumbnailUrl: String(embed.thumbnail?.url ?? ''),
+    imageUrl: resolve(embed.image?.url),
+    thumbnailUrl: resolve(embed.thumbnail?.url),
     fields,
     timestamp: Boolean(embed.timestamp),
   };
@@ -201,7 +205,13 @@ function embedFromRaw(embed) {
 }
 
 function embedPart(raw, actions) {
-  const embed = embedFromRaw((raw.embeds || [])[0]);
+  const attachments = new Map();
+  for (const attachment of raw.attachments || []) {
+    const name = String(attachment?.name ?? '');
+    if (name) attachments.set(name, attachment);
+  }
+
+  const embed = embedFromRaw((raw.embeds || [])[0], (value) => resolveUrl(value, attachments));
   const buttons = [];
   let select = null;
 

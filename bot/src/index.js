@@ -68,6 +68,8 @@ async function main() {
     dynamicSlowModeManager: stores.dynamicSlowModeManager,
     autoDelete: stores.autoDelete,
     autoDeleteManager: stores.autoDeleteManager,
+    canvas: stores.canvas,
+    publishing: stores.publishing,
     warnings: stores.warnings,
     joinRoles: stores.joinRoles,
     stats: stores.stats,
