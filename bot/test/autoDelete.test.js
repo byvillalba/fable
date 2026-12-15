@@ -172,6 +172,7 @@ const STORE_KEYS = [
   'voiceChannels',
   'dynamicSlowMode',
   'autoDelete',
+  'stickyMessages',
   'warnings',
   'joinRoles',
   'actions',

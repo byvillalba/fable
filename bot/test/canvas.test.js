@@ -39,6 +39,7 @@ function templateInput(overrides = {}) {
         id: 'headline',
         kind: 'text',
         name: 'Headline',
+        groupId: 'hero-copy',
         text: 'Season two is live',
         x: 80,
         y: 120,
@@ -55,6 +56,7 @@ function templateInput(overrides = {}) {
         id: 'icon',
         kind: 'image',
         name: 'Icon',
+        groupId: 'hero-copy',
         image: PNG,
         x: 1300,
         y: 100,
@@ -79,6 +81,8 @@ test('a template keeps its size, background and elements', async () => {
   assert.equal(saved.elements.length, 2);
   assert.equal(saved.elements[0].font, 'Poppins');
   assert.equal(saved.elements[0].weight, 700);
+  assert.equal(saved.elements[0].groupId, 'hero-copy');
+  assert.equal(saved.elements[1].groupId, 'hero-copy');
   assert.equal(saved.elements[1].kind, 'image');
 
   const reloaded = new CanvasStore(store.db);
@@ -121,7 +125,46 @@ test('values outside the allowed ranges are clamped, not stored raw', () => {
   assert.equal(element.size, 400);
   assert.equal(element.font, 'Poppins');
   assert.equal(element.color, '#ffffff');
+  assert.equal(element.variable, true);
   assert.equal(template.background.radius, 0);
+});
+
+test('a fixed text keeps its flag and stays out of the variables', () => {
+  const template = normalizeCanvasTemplate({
+    name: 'Fixed',
+    width: 1200,
+    height: 630,
+    elements: [{ kind: 'text', text: 'Always here', variable: false }],
+  });
+
+  assert.equal(template.elements[0].variable, false);
+  assert.equal(template.elements[0].text, 'Always here');
+});
+
+test('a picture can be a variable, and an old picture stays fixed', () => {
+  const template = normalizeCanvasTemplate({
+    name: 'Hero',
+    width: 1200,
+    height: 630,
+    elements: [
+      { kind: 'image', image: PNG, variable: true },
+      { kind: 'image', image: PNG },
+    ],
+  });
+
+  assert.equal(template.elements[0].variable, true);
+  assert.equal(template.elements[1].variable, false);
+});
+
+test('a text without a line height keeps the dashboard default', () => {
+  const template = normalizeCanvasTemplate({
+    name: 'Default',
+    width: 1200,
+    height: 630,
+    elements: [{ kind: 'text', text: 'Hi' }],
+  });
+
+  assert.equal(template.elements[0].lineHeight, 0.8);
 });
 
 test('duplicating copies the layout under a new name', async () => {
@@ -222,6 +265,7 @@ test('canvas templates need a session, the server and the canvas area', async ()
     const payload = await saved.json();
     assert.equal(payload.templates.length, 1);
     assert.equal(payload.template.name, 'News banner');
+    assert.equal(payload.template.elements[0].groupId, 'hero-copy');
 
     const listed = await call('/api/guilds/1/canvas-templates', { token: sessionToken(['1']) });
     assert.equal((await listed.json()).templates.length, 1);

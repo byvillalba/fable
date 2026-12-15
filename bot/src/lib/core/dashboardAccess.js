@@ -32,6 +32,7 @@ export const DASHBOARD_MODULES = Object.freeze([
   { id: 'voice-channels', label: 'Voice Channels' },
   { id: 'dynamic-slow-mode', label: 'Auto Slowmode' },
   { id: 'auto-delete', label: 'Auto Delete' },
+  { id: 'sticky-messages', label: 'Sticky Messages' },
   { id: 'team', label: 'Team' },
   { id: 'applications', label: 'Applications' },
   { id: 'monitoring', label: 'Monitoring' },

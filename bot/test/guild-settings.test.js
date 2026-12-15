@@ -404,3 +404,52 @@ test('actions are only listed for their own server', async () => {
     assert.equal(store.list(GUILD_A).length, 0);
   });
 });
+
+test('the mention reaction is stored per server and survives a reload', async () => {
+  await withDatabase(async (db) => {
+    const store = new SettingsStore(db);
+    await store.load();
+
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
+
+    await store.update(GUILD_A, {
+      mentionReaction: { enabled: true, emoji: '🔥' },
+    });
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+    assert.deepEqual(store.get(GUILD_B).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
+
+    const reopened = new SettingsStore(db);
+    await reopened.load();
+    assert.deepEqual(reopened.get(GUILD_A).mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+  });
+});
+
+test('an old settings row without a mention reaction keeps the default', async () => {
+  await withDatabase(async (db) => {
+    writeAppState(db, `settings:${GUILD_A}`, {
+      guildId: GUILD_A,
+      confirmBeforeSend: true,
+      modules: { team: false, content: true },
+    });
+
+    const store = new SettingsStore(db);
+    await store.load();
+
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
+  });
+});

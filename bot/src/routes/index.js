@@ -31,6 +31,7 @@ import * as publishing from './publishing.js';
 import * as roleSelection from './roleSelection.js';
 import * as security from './security.js';
 import * as settings from './settings.js';
+import * as stickyMessages from './stickyMessages.js';
 import * as team from './team.js';
 import * as teamLinks from './teamLinks.js';
 import * as voiceChannels from './voiceChannels.js';
@@ -499,6 +500,18 @@ const ROUTES = [
     path: '/api/guilds/:guildId/auto-delete',
     module: 'auto-delete',
     handler: autoDelete.saveAutoDelete,
+  },
+  {
+    methods: ['GET'],
+    path: '/api/guilds/:guildId/sticky-messages',
+    module: 'sticky-messages',
+    handler: stickyMessages.getStickyMessages,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/sticky-messages',
+    module: 'sticky-messages',
+    handler: stickyMessages.saveStickyMessages,
   },
 
   // Moderation and the server settings.

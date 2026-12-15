@@ -6,6 +6,11 @@ import { HttpError } from '../http/errors.js';
 import { requireGuild } from '../http/guildAccess.js';
 import { readJsonBody, sendJson } from '../http/respond.js';
 import { DEFAULT_DATETIME, datetimeProblem } from '../lib/shared/dateFormat.js';
+import {
+  DEFAULT_MENTION_REACTION,
+  mentionReactionProblem,
+  normalizeMentionReaction,
+} from '../lib/mentionReaction/index.js';
 import { MAX_SETUP_ROLES } from '../lib/settings/index.js';
 
 /** A Discord role id: 5 to 25 digits. */
@@ -40,6 +45,37 @@ function readSetup(input, current) {
   }
 
   return { enabled, roleIds };
+}
+
+/**
+ * Reads the mention reaction of one request. A missing part keeps the stored
+ * value, so the switch and the emoji can be saved together or separately.
+ */
+function readMentionReaction(input, current) {
+  const base = current && typeof current === 'object' ? current : DEFAULT_MENTION_REACTION;
+  if (input === undefined) return base;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'mentionReaction must be an object.');
+  }
+
+  const enabled = input.enabled === undefined ? base.enabled : input.enabled;
+  if (typeof enabled !== 'boolean') {
+    throw new HttpError(400, 'mentionReaction.enabled must be true or false.');
+  }
+
+  const emoji = input.emoji === undefined ? base.emoji : input.emoji;
+  if (typeof emoji !== 'string') {
+    throw new HttpError(400, 'mentionReaction.emoji must be a string.');
+  }
+
+  const emojiText = emoji.trim();
+  // An empty field is allowed while the feature is off; the store then keeps the default.
+  if (enabled || emojiText) {
+    const problem = mentionReactionProblem(emojiText);
+    if (problem) throw new HttpError(400, `mentionReaction.emoji: ${problem}`);
+  }
+
+  return normalizeMentionReaction({ enabled, emoji: emojiText }, base);
 }
 
 /**
@@ -104,12 +140,14 @@ export async function saveSettings(context, req, res, session, params) {
 
   const setup = readSetup(body.setup, current.setup ?? { enabled: true, roleIds: [] });
   const datetime = readDateTime(body.datetime, current.datetime);
+  const mentionReaction = readMentionReaction(body.mentionReaction, current.mentionReaction);
 
   const settings = await context.settings.update(guildId, {
     confirmBeforeSend,
     modules: body.modules === undefined ? current.modules : body.modules,
     setup,
     datetime,
+    mentionReaction,
   });
   sendJson(res, 200, { settings });
 }

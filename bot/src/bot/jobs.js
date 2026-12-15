@@ -33,6 +33,7 @@ export function trackedGuildIds(stores) {
     ...stores.voiceChannels.listGuildIds(),
     ...stores.dynamicSlowMode.listGuildIds(),
     ...stores.autoDelete.listGuildIds(),
+    ...stores.stickyMessages.listGuildIds(),
     ...stores.warnings.listGuildIds(),
     ...stores.joinRoles.listGuildIds(),
     ...stores.actions.listGuildIds(),
@@ -68,6 +69,7 @@ export async function purgeGuildData(stores, guildId) {
   await stores.voiceChannels.removeForGuild(guildId);
   await stores.dynamicSlowMode.removeForGuild(guildId);
   await stores.autoDelete.removeForGuild(guildId);
+  await stores.stickyMessages.removeForGuild(guildId);
   await stores.warnings.removeForGuild(guildId);
   await stores.joinRoles.removeForGuild(guildId);
   await stores.actions.removeForGuild(guildId);

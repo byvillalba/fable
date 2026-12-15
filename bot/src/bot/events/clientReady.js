@@ -112,5 +112,10 @@ export function registerClientReady(client, stores) {
     void stores.dynamicSlowModeManager?.sweep().catch((error) => {
       console.warn('[slow-mode] Could not apply the startup slow mode:', error.message);
     });
+
+    // Put every sticky message back at the bottom after a restart.
+    void stores.stickyMessageManager?.refreshAll().catch((error) => {
+      console.warn('[sticky] Could not restore the sticky messages:', error.message);
+    });
   });
 }

@@ -14,6 +14,7 @@ import { closeDatabase, openDatabase } from '../src/lib/core/database.js';
 import { SettingsStore } from '../src/lib/settings/index.js';
 
 const DEFAULT_DATETIME = { datePattern: 'DD.MM.YYYY', timePattern: 'HH:mm' };
+const DEFAULT_MENTION_REACTION = { enabled: false, emoji: '👋' };
 
 const SECRET = 'test-session-secret';
 const GUILD_ID = '123456789012345678';
@@ -317,5 +318,92 @@ test('an invalid date or time format is rejected with 400', async () => {
 
     // Nothing of a rejected request is stored.
     assert.deepEqual(settings.get(GUILD_ID).datetime, DEFAULT_DATETIME);
+  });
+});
+
+test('a fresh server turns the mention reaction off', async () => {
+  await withServer(async ({ base, settings }) => {
+    const response = await call(base, settingsPath, { token: sessionToken([GUILD_ID]) });
+    assert.equal(response.status, 200);
+
+    const payload = await response.json();
+    assert.deepEqual(payload.settings.mentionReaction, DEFAULT_MENTION_REACTION);
+    assert.deepEqual(settings.get(GUILD_ID).mentionReaction, DEFAULT_MENTION_REACTION);
+  });
+});
+
+test('the mention reaction is saved per server and survives a reload', async () => {
+  await withServer(async ({ base, settings, db }) => {
+    const token = sessionToken([GUILD_ID]);
+    const saved = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: { enabled: true, emoji: '🔥' } },
+    });
+    assert.equal(saved.status, 200);
+    assert.deepEqual((await saved.json()).settings.mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+
+    const reloaded = new SettingsStore(db);
+    await reloaded.load();
+    assert.deepEqual(reloaded.get(GUILD_ID).mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+    assert.deepEqual(reloaded.get('999999999999999999').mentionReaction, DEFAULT_MENTION_REACTION);
+
+    // A partial update keeps the switch state.
+    await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: { emoji: '✅' } },
+    });
+    assert.deepEqual(settings.get(GUILD_ID).mentionReaction, {
+      enabled: true,
+      emoji: '✅',
+    });
+  });
+});
+
+test('an invalid mention reaction is rejected with 400', async () => {
+  await withServer(async ({ base, settings }) => {
+    const token = sessionToken([GUILD_ID]);
+
+    const notAnObject = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: 'on' },
+    });
+    assert.equal(notAnObject.status, 400);
+    assert.match((await notAnObject.json()).error, /mentionReaction must be an object/);
+
+    const notEnabled = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: { enabled: 'yes' } },
+    });
+    assert.equal(notEnabled.status, 400);
+    assert.match((await notEnabled.json()).error, /mentionReaction\.enabled/);
+
+    const empty = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: { enabled: true, emoji: ' ' } },
+    });
+    assert.equal(empty.status, 400);
+    assert.match((await empty.json()).error, /Choose an emoji/);
+
+    const brokenCustom = await call(base, settingsPath, {
+      token,
+      method: 'POST',
+      body: { mentionReaction: { enabled: true, emoji: '<:broken>' } },
+    });
+    assert.equal(brokenCustom.status, 400);
+    assert.match((await brokenCustom.json()).error, /custom emoji code/);
+
+    // Nothing of a rejected request is stored.
+    assert.deepEqual(settings.get(GUILD_ID).mentionReaction, DEFAULT_MENTION_REACTION);
   });
 });

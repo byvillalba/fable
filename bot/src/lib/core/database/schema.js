@@ -168,6 +168,15 @@ export const SCHEMA = `
     updated_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS guild_sticky_messages (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    channel_id TEXT NOT NULL DEFAULT '',
+    message_id TEXT NOT NULL DEFAULT '',
+    part_json TEXT NOT NULL DEFAULT 'null',
+    updated_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS guild_warnings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     guild_id TEXT NOT NULL,

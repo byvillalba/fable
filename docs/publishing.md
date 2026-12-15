@@ -81,10 +81,29 @@ Canvas image**, pick one of the server's canvas templates, and the builder adds 
 media gallery with a small preview of that canvas. The block stays tied to the
 template: it stores the canvas id, not the finished picture.
 
-The publish form then asks for the text of the canvas, one field per text element
-(the element name is the label). The bot draws the full-size PNG with these
-values when it sends, so the browser only collects the values. This also works
-for the team channel, where no browser runs.
+The publish form then asks for the text of the canvas, one field per variable
+text element (the element name is the label). The bot draws the full-size PNG
+with these values when it sends, so the browser only collects the values. This
+also works for the team channel, where no browser runs.
+
+A text element in the canvas editor has a **Use as variable** switch. It is on
+by default. Switch it off to keep the typed text on every image: the create
+dialog and the publish form no longer ask for it, and the bot draws the saved
+text as it is. A fixed text has no name field; the element list shows its text
+instead.
+
+A picture element has the same switch, but it is off by default, so every
+picture already saved stays fixed. When it is on, the create dialog asks for a
+picture and the uploaded image is only the placeholder. The publish form still
+uses the placeholder, because it collects text only.
+
+Drag a corner or an edge of a selected picture to resize it on the banner. Hold
+Ctrl while dragging a handle to keep its proportions. The **Keep proportions**
+switch in the inspector does the same for the width and height fields.
+
+Drag a row in the element list to change the drawing order. A line shows where
+the row lands, and the last row draws on top, so a text dropped above a picture
+sits behind it. A group moves as one block.
 
 ### Text of a canvas in a template
 

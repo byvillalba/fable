@@ -68,6 +68,9 @@ function cleanElement(input, width, height) {
   if (!input || typeof input !== 'object') return null;
   const id = text(input.id, 64) || randomUUID();
   const name = text(input.name, MAX_ELEMENT_NAME_LENGTH).trim();
+  // The dashboard groups elements by this shared id; the bot only stores it.
+  const groupId = text(input.groupId, 64).trim();
+  const grouping = groupId ? { groupId } : {};
 
   if (input.kind === 'image') {
     const source = image(input.image);
@@ -76,6 +79,9 @@ function cleanElement(input, width, height) {
       id,
       kind: 'image',
       name: name || 'Image',
+      ...grouping,
+      // True asks for another picture in the create dialog; missing means fixed.
+      variable: input.variable === true,
       image: source,
       x: integer(input.x, 0, width, 0),
       y: integer(input.y, 0, height, 0),
@@ -88,6 +94,9 @@ function cleanElement(input, width, height) {
     id,
     kind: 'text',
     name: name || 'Text',
+    ...grouping,
+    // False keeps the text on every image; the dashboard only stores the flag.
+    variable: input.variable !== false,
     text: text(input.text, MAX_TEXT_LENGTH),
     x: integer(input.x, 0, width, 0),
     y: integer(input.y, 0, height, 0),
@@ -97,7 +106,7 @@ function cleanElement(input, width, height) {
     weight: WEIGHTS.includes(Number(input.weight)) ? Number(input.weight) : 400,
     color: color(input.color, '#ffffff'),
     align: ALIGNS.includes(input.align) ? input.align : 'left',
-    lineHeight: Math.min(3, Math.max(0.8, Number(input.lineHeight) || 1.15)),
+    lineHeight: Math.min(3, Math.max(0.8, Number(input.lineHeight) || 0.8)),
     uppercase: Boolean(input.uppercase),
   };
 }
