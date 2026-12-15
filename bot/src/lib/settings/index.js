@@ -1,6 +1,8 @@
 import { writeAppState } from '../core/database.js';
 import { EMPTY_ACCESS, normalizeAccess } from '../core/dashboardAccess.js';
+import { DEFAULT_DATETIME, normalizeDateTime } from '../shared/dateFormat.js';
 import { SERVER_REQUIRED } from '../shared/messages.js';
+import { DEFAULT_MENTION_REACTION, normalizeMentionReaction } from '../mentionReaction/index.js';
 
 /** How many roles may use the /setup command. */
 export const MAX_SETUP_ROLES = 10;
@@ -14,6 +16,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   modules: Object.freeze({ team: true, content: true }),
   access: EMPTY_ACCESS,
   setup: Object.freeze({ enabled: true, roleIds: Object.freeze([]) }),
+  datetime: DEFAULT_DATETIME,
+  mentionReaction: DEFAULT_MENTION_REACTION,
 });
 
 /**
@@ -58,6 +62,8 @@ function normalize(input, fallback = DEFAULT_SETTINGS) {
     modules: normalizeModules(input?.modules, fallback.modules),
     access: normalizeAccess(input?.access, fallback.access),
     setup: normalizeSetup(input?.setup, fallback.setup),
+    datetime: normalizeDateTime(input?.datetime, fallback.datetime),
+    mentionReaction: normalizeMentionReaction(input?.mentionReaction, fallback.mentionReaction),
   };
 }
 

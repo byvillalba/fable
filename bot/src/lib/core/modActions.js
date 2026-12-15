@@ -13,6 +13,7 @@ import {
 } from 'discord.js';
 import { containerPayload, embedContainer } from '../shared/embedV2.js';
 import { COLORS } from '../shared/colors.js';
+import { dateTimeForGuild } from '../shared/dateFormat.js';
 import { formatDuration } from '../moderation/index.js';
 import { MODERATION_DISABLED, USER_NOT_MEMBER } from '../shared/messages.js';
 import {
@@ -333,12 +334,15 @@ export async function logModAction({
   }
 
   try {
-    const container = embedContainer({
-      color: config.color,
-      title: config.title,
-      fields,
-      timestamp: true,
-    });
+    const container = embedContainer(
+      {
+        color: config.color,
+        title: config.title,
+        fields,
+        timestamp: true,
+      },
+      { datetime: dateTimeForGuild(guild) },
+    );
     await channel.send({ flags: MessageFlags.IsComponentsV2, components: [container] });
     return { logged: true, message: `Logged in <#${channel.id}>.` };
   } catch (error) {

@@ -1,8 +1,8 @@
 /**
  * Forgets state that points at a channel Discord deleted.
  *
- * Voice sessions, slow-mode and auto-delete channels and stored panels are
- * cleaned up here; a deleted channel cannot be restored.
+ * Voice sessions, slow-mode, auto-delete and sticky-message channels and stored
+ * panels are cleaned up here; a deleted channel cannot be restored.
  */
 
 import { Events } from 'discord.js';
@@ -18,6 +18,9 @@ export function registerChannelDelete(client, stores) {
     });
     void stores.autoDeleteManager?.handleChannelDelete(channel).catch((error) => {
       console.warn('[auto-delete] Could not clear a deleted clean channel:', error.message);
+    });
+    void stores.stickyMessageManager?.handleChannelDelete(channel).catch((error) => {
+      console.warn('[sticky] Could not clear a deleted sticky channel:', error.message);
     });
   });
 }

@@ -16,7 +16,7 @@ import {
 
 const MAX_NAME_LENGTH = 60;
 const MAX_ACTIONS = 100;
-const TYPES = ['message', 'channel', 'dm', 'roles', 'link', 'application', 'role-reset'];
+const TYPES = ['message', 'channel', 'dm', 'edit', 'roles', 'link', 'application', 'role-reset'];
 const ROLE_MODES = ['toggle', 'add', 'remove'];
 const MAX_ROLES = 10;
 

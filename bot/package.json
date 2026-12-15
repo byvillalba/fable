@@ -1,6 +1,6 @@
 {
   "name": "fable",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fable – modular Discord bot for moderation, onboarding and server automation",
   "license": "Apache-2.0",
   "author": "Ángel Villalba (https://github.com/byvillalba)",
@@ -16,12 +16,14 @@
   "scripts": {
     "start": "node src/index.js",
     "deploy": "node src/deploy-commands.js",
+    "catalog": "node src/export-catalog.js",
     "test": "node --test"
   },
   "engines": {
     "node": ">=22.5.0"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "discord.js": "^14.16.3",
     "dotenv": "^16.4.5"
   }

@@ -16,6 +16,7 @@ import * as actions from './actions.js';
 import * as admin from './admin.js';
 import * as applications from './applications.js';
 import * as autoDelete from './autoDelete.js';
+import * as canvas from './canvas.js';
 import * as connect from './connect.js';
 import * as dynamicSlowMode from './dynamicSlowMode.js';
 import * as health from './health.js';
@@ -26,9 +27,11 @@ import * as meta from './meta.js';
 import * as moderation from './moderation.js';
 import * as monitoring from './monitoring.js';
 import * as presence from './presence.js';
+import * as publishing from './publishing.js';
 import * as roleSelection from './roleSelection.js';
 import * as security from './security.js';
 import * as settings from './settings.js';
+import * as stickyMessages from './stickyMessages.js';
 import * as team from './team.js';
 import * as teamLinks from './teamLinks.js';
 import * as voiceChannels from './voiceChannels.js';
@@ -276,6 +279,38 @@ const ROUTES = [
     handler: messages.deleteActionMessage,
   },
 
+  // Publishing templates and the team channel.
+  {
+    methods: ['GET'],
+    path: '/api/guilds/:guildId/publishing',
+    module: 'publishing',
+    handler: publishing.getPublishing,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/publishing',
+    module: 'publishing',
+    handler: publishing.savePublishingSettings,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/publishing/templates',
+    module: 'publishing',
+    handler: publishing.savePublishingTemplate,
+  },
+  {
+    methods: ['DELETE'],
+    path: '/api/guilds/:guildId/publishing/templates/:templateId',
+    module: 'publishing',
+    handler: publishing.deletePublishingTemplate,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/publishing/templates/:templateId/send',
+    module: 'publishing',
+    handler: publishing.sendPublishingTemplate,
+  },
+
   // Button actions and the application system.
   { methods: ['GET'], path: '/api/guilds/:guildId/actions', module: 'actions', handler: actions.getActions },
   { methods: ['POST'], path: '/api/guilds/:guildId/actions', module: 'actions', handler: actions.saveAction },
@@ -284,6 +319,32 @@ const ROUTES = [
     path: '/api/guilds/:guildId/actions/:actionId',
     module: 'actions',
     handler: actions.deleteAction,
+  },
+
+  // Canvas templates for the banner editor.
+  {
+    methods: ['GET'],
+    path: '/api/guilds/:guildId/canvas-templates',
+    module: 'canvas',
+    handler: canvas.getCanvasTemplates,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/canvas-templates',
+    module: 'canvas',
+    handler: canvas.saveCanvasTemplate,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/canvas-templates/:templateId/duplicate',
+    module: 'canvas',
+    handler: canvas.duplicateCanvasTemplate,
+  },
+  {
+    methods: ['DELETE'],
+    path: '/api/guilds/:guildId/canvas-templates/:templateId',
+    module: 'canvas',
+    handler: canvas.deleteCanvasTemplate,
   },
   {
     methods: ['GET'],
@@ -439,6 +500,18 @@ const ROUTES = [
     path: '/api/guilds/:guildId/auto-delete',
     module: 'auto-delete',
     handler: autoDelete.saveAutoDelete,
+  },
+  {
+    methods: ['GET'],
+    path: '/api/guilds/:guildId/sticky-messages',
+    module: 'sticky-messages',
+    handler: stickyMessages.getStickyMessages,
+  },
+  {
+    methods: ['POST'],
+    path: '/api/guilds/:guildId/sticky-messages',
+    module: 'sticky-messages',
+    handler: stickyMessages.saveStickyMessages,
   },
 
   // Moderation and the server settings.

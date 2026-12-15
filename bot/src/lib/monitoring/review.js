@@ -7,6 +7,7 @@ import {
   PermissionsBitField,
 } from 'discord.js';
 import { COLORS } from '../shared/colors.js';
+import { dateTimeForGuild, formatTime } from '../shared/dateFormat.js';
 import { containerPayload, embedContainer } from '../shared/embedV2.js';
 import { targetName } from './normalize.js';
 import {
@@ -66,6 +67,7 @@ export function incidentEmbed(
 ) {
   const role = guild?.roles?.cache?.get(incident.roleId);
   const roleValue = role ? `<@&${role.id}>` : 'Team role deleted';
+  const datetime = dateTimeForGuild(guild);
   const recent = incident.details
     .slice(0, 5)
     .map((event) => {
@@ -74,9 +76,10 @@ export function incidentEmbed(
         : event.channelId
           ? `<#${event.channelId}>`
           : 'server action';
-      return `• ${event.count > 1 ? `${event.count}× ` : ''}${target} · <t:${Math.floor(
-        new Date(event.createdAt).getTime() / 1000,
-      )}:t>`;
+      return `• ${event.count > 1 ? `${event.count}× ` : ''}${target} · ${formatTime(
+        event.createdAt,
+        datetime,
+      )}`;
     })
     .join('\n');
 
@@ -140,7 +143,7 @@ export function incidentPayload(
   const embed = incidentEmbed(guild, incident, meta, escalationAction);
   if (footer) embed.setFooter({ text: footer });
   // The builder keeps its data in `data`, so the container gets plain JSON.
-  const container = embedContainer(embed.toJSON());
+  const container = embedContainer(embed.toJSON(), { datetime: dateTimeForGuild(guild) });
   for (const row of rows) container.addActionRowComponents(row);
   return { flags: MessageFlags.IsComponentsV2, components: [container] };
 }

@@ -7,6 +7,7 @@ import {
 } from 'discord.js';
 import { containerPayload, textContainer } from '../shared/embedV2.js';
 import { COLORS } from '../shared/colors.js';
+import { dateTimeForGuild, formatDateTime } from '../shared/dateFormat.js';
 import { warningExpiresAt } from './warnings.js';
 import {
   MODERATION_DISABLED,
@@ -29,10 +30,13 @@ import {
 const MAX_LISTED_WARNINGS = 10;
 const MAX_REASON_LENGTH = 120;
 
-function timestamp(value, style = 'f') {
+function timestamp(value, datetime, style = 'f') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Unknown';
-  return `<t:${Math.floor(date.getTime() / 1000)}:${style}>`;
+  if (style === 'R') return `<t:${Math.floor(date.getTime() / 1000)}:R>`;
+  if (style === 'D') return formatDateTime(date, datetime, { time: false });
+  if (style === 't') return formatDateTime(date, datetime, { date: false });
+  return formatDateTime(date, datetime);
 }
 
 function countLabel(count) {
@@ -143,14 +147,15 @@ export async function runWarnCommand(interaction) {
     access.config.warningRetentionDays,
   );
   const expires = warningExpiresAt(warning.createdAt, access.config.warningRetentionDays);
+  const datetime = dateTimeForGuild(access.guild);
   const deletes = expires
-    ? `${timestamp(expires, 'f')} (${timestamp(expires, 'R')})`
+    ? `${timestamp(expires, datetime)} (${timestamp(expires, datetime, 'R')})`
     : 'Never';
 
   await interaction.editReply(
     containerPayload(
       `## Warning added\n<@${targetUser.id}> now has **${countLabel(active.length)}**.\n` +
-        `**Warned:** ${timestamp(warning.createdAt, 'f')}\n` +
+        `**Warned:** ${timestamp(warning.createdAt, datetime)}\n` +
         `**Deletes:** ${deletes}\n` +
         `**Reason:** ${warning.reason || 'No reason provided'}`,
       { tone: 'warning' },
@@ -167,19 +172,19 @@ export function isWarningsAction(interaction) {
 }
 
 /** The warnings answer: the list, plus one button row to delete warnings. */
-function warningsPayload({ targetUserId, active, retentionDays, notice = '' }) {
+function warningsPayload({ targetUserId, active, retentionDays, datetime, notice = '' }) {
   const listed = active.slice(0, MAX_LISTED_WARNINGS);
   const lines = listed.map((warning, index) => {
     const expires = warningExpiresAt(warning.createdAt, retentionDays);
     const deletes = expires
-      ? `${timestamp(expires, 'f')} (${timestamp(expires, 'R')})`
+      ? `${timestamp(expires, datetime)} (${timestamp(expires, datetime, 'R')})`
       : 'Never';
     const reason = warning.reason
       ? `\n**Reason:** ${warning.reason.slice(0, MAX_REASON_LENGTH)}`
       : '';
     return (
       `**Warning ${index + 1}**\n` +
-      `**Warned:** ${timestamp(warning.createdAt, 'f')}\n` +
+      `**Warned:** ${timestamp(warning.createdAt, datetime)}\n` +
       `**Deletes:** ${deletes}${reason}`
     );
   });
@@ -282,6 +287,7 @@ export async function handleWarningsComponent(interaction, client) {
         targetUserId,
         active,
         retentionDays: config.warningRetentionDays,
+        datetime: dateTimeForGuild(interaction.guild),
         notice,
       }),
     )
@@ -305,6 +311,7 @@ export async function runWarningsCommand(interaction) {
       targetUserId: targetUser.id,
       active,
       retentionDays: access.config.warningRetentionDays,
+      datetime: dateTimeForGuild(access.guild),
     }),
   );
 }

@@ -33,6 +33,7 @@ export function trackedGuildIds(stores) {
     ...stores.voiceChannels.listGuildIds(),
     ...stores.dynamicSlowMode.listGuildIds(),
     ...stores.autoDelete.listGuildIds(),
+    ...stores.stickyMessages.listGuildIds(),
     ...stores.warnings.listGuildIds(),
     ...stores.joinRoles.listGuildIds(),
     ...stores.actions.listGuildIds(),
@@ -41,6 +42,7 @@ export function trackedGuildIds(stores) {
     ...stores.applications.listGuildIds(),
     ...stores.team.listGuildIds(),
     ...stores.teamMonitoring.listGuildIds(),
+    ...(stores.publishing?.listGuildIds?.() ?? []),
   ]) {
     if (guildId) ids.add(guildId);
   }
@@ -67,6 +69,7 @@ export async function purgeGuildData(stores, guildId) {
   await stores.voiceChannels.removeForGuild(guildId);
   await stores.dynamicSlowMode.removeForGuild(guildId);
   await stores.autoDelete.removeForGuild(guildId);
+  await stores.stickyMessages.removeForGuild(guildId);
   await stores.warnings.removeForGuild(guildId);
   await stores.joinRoles.removeForGuild(guildId);
   await stores.actions.removeForGuild(guildId);
@@ -76,6 +79,8 @@ export async function purgeGuildData(stores, guildId) {
   stores.applications.removeForGuild(guildId);
   stores.team.removeForGuild(guildId);
   stores.teamMonitoring.removeForGuild(guildId);
+  await stores.canvas.removeForGuild(guildId);
+  await stores.publishing?.removeForGuild?.(guildId);
 }
 
 /** Applies the per-server invite retention to the stored day buckets. */

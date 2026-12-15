@@ -73,10 +73,13 @@ community engagement.
 ### Utility Tools
 
 - **Message Builder** – Buttons, dropdowns and timed messages
+- **Mention Reaction** – Adds a chosen emoji when someone mentions Fable
+- **Publishing** – Reusable templates with variables, filled in and sent from the dashboard or the team channel
 - **Custom Button Actions** – Buttons that send a message, give a role or open a form
 - **Temporary Voice Channels** – Members create their own channel
 - **Dynamic Slow Mode** – Slow mode follows real activity
 - **Auto Delete** – Keeps one channel empty for commands
+- **Sticky Messages** – Keeps one message at the bottom of a channel, built in the dashboard or copied from a message link
 
 ## Installation and hosting
 

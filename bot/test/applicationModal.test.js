@@ -179,7 +179,7 @@ test('the default ticket message renders application placeholders', () => {
   assert.equal(items[3].content, '**Why join?**\nI want to help.');
   assert.equal(items[4].type, 'separator');
   assert.equal(items[5].content.startsWith('Submitted '), true);
-  assert.match(items[5].content, /<t:\d+:f>/);
+  assert.match(items[5].content, /Submitted \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/);
   assert.equal(items[6].type, 'row');
   assert.deepEqual(
     items[6].buttons.map((button) => [button.label, button.style, button.actionId]),

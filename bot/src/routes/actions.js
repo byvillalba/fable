@@ -40,7 +40,7 @@ export async function saveAction(context, req, res, session, params) {
     throw new HttpError(400, actionsComeFromRules);
   }
 
-  if (['message', 'channel', 'dm'].includes(body.type) && body.messageId) {
+  if (['message', 'channel', 'dm', 'edit'].includes(body.type) && body.messageId) {
     const template = context.messages.getTemplate(String(body.messageId));
     if (!template || template.guildId !== guildId) {
       throw new HttpError(404, ACTION_MESSAGE_NOT_FOUND);

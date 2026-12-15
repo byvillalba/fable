@@ -108,7 +108,11 @@ test('invite log messages can be embeds or components', async () => {
       channelId: CHANNEL_A,
       mode: 'embed',
       message: '{user} joined',
-      embed: { title: 'Welcome to {server}', description: 'Invited by {inviterName}', color: '#112233' },
+      embed: {
+        title: 'Welcome to {server}',
+        description: 'Invited by {inviterName} · {inviteCount} invites',
+        color: '#112233',
+      },
       buttons: [],
       select: null,
       nodes: [],
@@ -116,9 +120,9 @@ test('invite log messages can be embeds or components', async () => {
 
     assert.equal(store.get(GUILD_A).mode, 'embed');
     assert.equal(store.hasMessage(GUILD_A), true);
-    const embed = renderInviteEmbed(store.get(GUILD_A).embed, member, invite);
+    const embed = renderInviteEmbed(store.get(GUILD_A).embed, member, invite, 12);
     assert.equal(embed.title, 'Welcome to Test Server');
-    assert.equal(embed.description, 'Invited by Ana');
+    assert.equal(embed.description, 'Invited by Ana · 12 invites');
 
     await store.update(GUILD_A, {
       mode: 'components',
@@ -398,5 +402,54 @@ test('actions are only listed for their own server', async () => {
 
     await store.removeForGuild(GUILD_A);
     assert.equal(store.list(GUILD_A).length, 0);
+  });
+});
+
+test('the mention reaction is stored per server and survives a reload', async () => {
+  await withDatabase(async (db) => {
+    const store = new SettingsStore(db);
+    await store.load();
+
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
+
+    await store.update(GUILD_A, {
+      mentionReaction: { enabled: true, emoji: '🔥' },
+    });
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+    assert.deepEqual(store.get(GUILD_B).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
+
+    const reopened = new SettingsStore(db);
+    await reopened.load();
+    assert.deepEqual(reopened.get(GUILD_A).mentionReaction, {
+      enabled: true,
+      emoji: '🔥',
+    });
+  });
+});
+
+test('an old settings row without a mention reaction keeps the default', async () => {
+  await withDatabase(async (db) => {
+    writeAppState(db, `settings:${GUILD_A}`, {
+      guildId: GUILD_A,
+      confirmBeforeSend: true,
+      modules: { team: false, content: true },
+    });
+
+    const store = new SettingsStore(db);
+    await store.load();
+
+    assert.deepEqual(store.get(GUILD_A).mentionReaction, {
+      enabled: false,
+      emoji: '👋',
+    });
   });
 });

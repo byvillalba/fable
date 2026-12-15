@@ -50,8 +50,11 @@ export const EMPTY_INVITES_MESSAGE = Object.freeze({
   updatedAt: null,
 });
 
-/** Replaces the supported placeholders with values from the member and invite. */
-export function renderInvite(template, member, invite) {
+/**
+ * Replaces the supported placeholders with values from the member and invite.
+ * `inviteCount` is the inviter's total after this join was counted.
+ */
+export function renderInvite(template, member, invite, inviteCount = 0) {
   if (typeof template !== 'string') return '';
 
   const inviter = invite?.inviter ?? null;
@@ -60,32 +63,33 @@ export function renderInvite(template, member, invite) {
     username: member.user.username,
     inviter: inviter ? `<@${inviter.id}>` : 'Unknown',
     inviterName: inviter ? inviter.globalName || inviter.username : 'Unknown',
+    inviteCount: Number(inviteCount ?? 0).toLocaleString('en-US'),
     server: member.guild.name,
     memberCount: Number(member.guild.memberCount ?? 0).toLocaleString('en-US'),
     inviteCode: invite?.code || '',
   };
 
   return template.replace(
-    /\{(user|username|inviter|inviterName|server|memberCount|inviteCode)\}/g,
+    /\{(user|username|inviter|inviterName|inviteCount|server|memberCount|inviteCode)\}/g,
     (placeholder, key) => values[key] ?? key,
   );
 }
 
 /** Fills the placeholders in an embed so the log entry names member and inviter. */
-export function renderInviteEmbed(embed, member, invite) {
+export function renderInviteEmbed(embed, member, invite, inviteCount = 0) {
   if (!embed) return null;
   return {
     ...embed,
-    title: renderInvite(embed.title, member, invite),
-    description: renderInvite(embed.description, member, invite),
+    title: renderInvite(embed.title, member, invite, inviteCount),
+    description: renderInvite(embed.description, member, invite, inviteCount),
   };
 }
 
 /** Fills the placeholders in the text of Components V2 nodes. */
-export function renderInviteNodes(nodes, member, invite) {
+export function renderInviteNodes(nodes, member, invite, inviteCount = 0) {
   const walk = (node) => {
     if ((node.type === 'content' || node.type === 'thumbnail') && typeof node.content === 'string') {
-      node.content = renderInvite(node.content, member, invite);
+      node.content = renderInvite(node.content, member, invite, inviteCount);
     }
     if (Array.isArray(node.items)) node.items.forEach(walk);
   };
@@ -286,8 +290,11 @@ export class InviteStore {
     return [...this.guilds.keys()];
   }
 
-  render(guildId, member, invite) {
-    return renderInvite(this.get(guildId).message, member, invite).slice(0, MAX_MESSAGE_LENGTH);
+  render(guildId, member, invite, inviteCount = 0) {
+    return renderInvite(this.get(guildId).message, member, invite, inviteCount).slice(
+      0,
+      MAX_MESSAGE_LENGTH,
+    );
   }
 }
 

@@ -14,9 +14,9 @@ export class SecurityStore {
     try {
       const rows = this.db
         .prepare(
-          `SELECT guild_id, enabled, candy_enabled, candy_channel_id, candy_message_id,
-                  spam_action, check_new_account, check_first_images, check_duplicates,
-                  softban_count, updated_at
+          `SELECT guild_id, enabled, candy_enabled, candy_channel_id, candy_log_channel_id,
+                  candy_message_id, spam_action, check_new_account, check_first_images,
+                  check_duplicates, softban_count, updated_at
            FROM guild_security`,
         )
         .all();
@@ -28,6 +28,7 @@ export class SecurityStore {
             enabled: row.enabled !== 0,
             candyEnabled: row.candy_enabled !== 0,
             candyChannelId: row.candy_channel_id,
+            candyLogChannelId: row.candy_log_channel_id ?? '',
             candyMessageId: row.candy_message_id,
             spamAction: row.spam_action,
             checks: {
@@ -67,6 +68,10 @@ export class SecurityStore {
       candyEnabled:
         input.candyEnabled === undefined ? current.candyEnabled : Boolean(input.candyEnabled),
       candyChannelId,
+      candyLogChannelId:
+        input.candyLogChannelId === undefined
+          ? current.candyLogChannelId
+          : String(input.candyLogChannelId ?? '').slice(0, MAX_ID_LENGTH),
       // A different channel needs a new panel; the old one is deleted first.
       candyMessageId:
         candyChannelId === current.candyChannelId ? current.candyMessageId : '',
@@ -114,14 +119,15 @@ export class SecurityStore {
       this.db
         .prepare(
           `INSERT INTO guild_security (
-             guild_id, enabled, candy_enabled, candy_channel_id, candy_message_id,
-             spam_action, check_new_account, check_first_images, check_duplicates,
-             softban_count, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             guild_id, enabled, candy_enabled, candy_channel_id, candy_log_channel_id,
+             candy_message_id, spam_action, check_new_account, check_first_images,
+             check_duplicates, softban_count, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (guild_id) DO UPDATE SET
              enabled = excluded.enabled,
              candy_enabled = excluded.candy_enabled,
              candy_channel_id = excluded.candy_channel_id,
+             candy_log_channel_id = excluded.candy_log_channel_id,
              candy_message_id = excluded.candy_message_id,
              spam_action = excluded.spam_action,
              check_new_account = excluded.check_new_account,
@@ -135,6 +141,7 @@ export class SecurityStore {
           state.enabled ? 1 : 0,
           state.candyEnabled ? 1 : 0,
           state.candyChannelId,
+          state.candyLogChannelId,
           state.candyMessageId,
           state.spamAction,
           state.checks.newAccount ? 1 : 0,

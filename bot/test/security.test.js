@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { MessageFlags } from 'discord.js';
+import { ButtonStyle, MessageFlags } from 'discord.js';
 import { closeDatabase, openDatabase } from '../src/lib/core/database.js';
 import {
   CANDY_INFO_ID,
@@ -91,6 +91,7 @@ function fakeSecurity(state = {}) {
     enabled: true,
     candyEnabled: false,
     candyChannelId: '',
+    candyLogChannelId: '',
     candyMessageId: '',
     spamAction: 'timeout',
     checks: {
@@ -129,11 +130,13 @@ test('security settings and the softban counter persist per server', async () =>
       duplicateMessages: true,
     });
     assert.equal(store.get(GUILD).softbanCount, 0);
+    assert.equal(store.get(GUILD).candyLogChannelId, '');
 
     await store.update(GUILD, {
       enabled: true,
       candyEnabled: true,
       candyChannelId: CHANNEL,
+      candyLogChannelId: '123456789012345678',
       spamAction: 'kick',
       checks: {
         newAccount: false,
@@ -149,6 +152,7 @@ test('security settings and the softban counter persist per server', async () =>
     assert.equal(reopened.get(GUILD).enabled, true);
     assert.equal(reopened.get(GUILD).candyEnabled, true);
     assert.equal(reopened.get(GUILD).candyChannelId, CHANNEL);
+    assert.equal(reopened.get(GUILD).candyLogChannelId, '123456789012345678');
     assert.equal(reopened.get(GUILD).candyMessageId, '999999999999999999');
     assert.equal(reopened.get(GUILD).spamAction, 'kick');
     assert.deepEqual(reopened.get(GUILD).checks, {
@@ -273,16 +277,28 @@ test('the duplicate tracker only matches the same message in another channel', (
 });
 
 test('the trap panel and its button explain the feature', async () => {
-  const panel = JSON.stringify(candyPanelContainer(3).toJSON());
-  assert.match(panel, /Do not send messages in this channel\./);
-  assert.match(panel, /Bans \(3\)/);
-  assert.match(panel, new RegExp(CANDY_INFO_ID));
+  const panel = candyPanelContainer({ softbans: 3 }).toJSON();
+  const panelText = JSON.stringify(panel);
+  assert.match(panelText, /DO NOT SEND MESSAGES IN THIS CHANNEL/);
+  assert.match(panelText, /catches spam bots/);
+  assert.match(panelText, /immediate softban/);
+  assert.match(panelText, /Bans: 3/);
+  assert.match(panelText, new RegExp(CANDY_INFO_ID));
+  // No statistics and no accent colour in the channel message.
+  assert.equal(panelText.includes('Total bans'), false);
+  assert.equal(panel.accent_color, undefined);
+  const row = panel.components.find((child) => child.components);
+  assert.equal(row.components.length, 1);
+  assert.equal(row.components[0].style, ButtonStyle.Secondary);
 
-  const reply = candyInfoPayload(3);
-  const text = JSON.stringify(reply.components[0].toJSON());
-  assert.match(text, /Free Candy for Spammers/);
-  assert.match(text, /softban/);
-  assert.match(text, /\*\*Softbans so far:\*\* 3/);
+  const reply = candyInfoPayload({ softbans: 3 });
+  const info = reply.components[0].toJSON();
+  const text = JSON.stringify(info);
+  assert.match(text, /What is this exactly\?/);
+  assert.match(text, /taken over/);
+  assert.match(text, /join the server again/);
+  assert.match(text, /\*\*Bans from this channel so far:\*\* 3/);
+  assert.equal(info.accent_color, undefined);
   assert.equal(reply.flags & MessageFlags.Ephemeral, MessageFlags.Ephemeral);
 });
 
@@ -310,6 +326,71 @@ test('a message in the trap channel softbans the author and counts it', async ()
   assert.match(banOptions.reason, /Free Candy for Spammers/);
   assert.equal(unbanned, true);
   assert.equal(security.get().softbanCount, 1);
+});
+
+test('trap softbans log into the log channel of the trap channel', async () => {
+  const target = member();
+  target.ban = async () => {};
+  target.guild.bans.remove = async () => {};
+  const logged = [];
+  const security = fakeSecurity({
+    candyEnabled: true,
+    candyChannelId: CHANNEL,
+    candyLogChannelId: OTHER_CHANNEL,
+  });
+  const enforcer = new SecurityEnforcer({
+    client: {
+      user: { id: 'bot', username: 'Fable' },
+      channels: {
+        fetch: async (id) => ({
+          id,
+          guildId: GUILD,
+          isTextBased: () => true,
+          send: async () => {
+            logged.push(id);
+            return { id: 'message' };
+          },
+        }),
+      },
+    },
+    security,
+    // Without its own channel the moderation log channel is the fallback.
+    moderation: { getLogChannelId: () => CHANNEL },
+  });
+
+  await enforcer.handleMessage(message({ member: target, content: 'spam' }));
+
+  assert.deepEqual(logged, [OTHER_CHANNEL]);
+});
+
+test('trap softbans fall back to the moderation log channel', async () => {
+  const target = member();
+  target.ban = async () => {};
+  target.guild.bans.remove = async () => {};
+  const logged = [];
+  const security = fakeSecurity({ candyEnabled: true, candyChannelId: CHANNEL });
+  const enforcer = new SecurityEnforcer({
+    client: {
+      user: { id: 'bot', username: 'Fable' },
+      channels: {
+        fetch: async (id) => ({
+          id,
+          guildId: GUILD,
+          isTextBased: () => true,
+          send: async () => {
+            logged.push(id);
+            return { id: 'message' };
+          },
+        }),
+      },
+    },
+    security,
+    moderation: { getLogChannelId: () => OTHER_CHANNEL },
+  });
+
+  await enforcer.handleMessage(message({ member: target, content: 'spam' }));
+
+  assert.deepEqual(logged, [OTHER_CHANNEL]);
 });
 
 test('new members are timed out for new accounts and first-message images', async () => {

@@ -18,6 +18,7 @@ import { applicationWindowClosed } from './normalize.js';
 import { buildComponents, resolvePartComponents } from '../shared/components.js';
 import { buildComponentsV2 } from '../shared/componentsV2.js';
 import { containerPayload, messageV2Payload } from '../shared/embedV2.js';
+import { dateTimeForGuild } from '../shared/dateFormat.js';
 import {
   applicantIsNoLongerAMember,
   applicationAccepted,
@@ -101,7 +102,7 @@ function buildApplyModal(guild, rule) {
 }
 
 /** Builds the stored ticket message as a Discord payload. */
-function ticketMessagePayload(part, deps) {
+function ticketMessagePayload(part, deps, guild) {
   if (part.mode === 'components') {
     const built = buildComponentsV2(part.nodes, deps.actions);
     return {
@@ -112,7 +113,12 @@ function ticketMessagePayload(part, deps) {
   }
 
   const rows = buildComponents(resolvePartComponents(part, deps.actions));
-  const payload = messageV2Payload({ content: part.content, embed: part.embed, rows });
+  const payload = messageV2Payload({
+    content: part.content,
+    embed: part.embed,
+    rows,
+    datetime: dateTimeForGuild(guild),
+  });
   if (payload) return payload;
   return rows.length
     ? { content: part.content || undefined, components: rows }
@@ -289,7 +295,7 @@ async function handleApplyModal(interaction, deps) {
         application,
       });
       await channel.send({
-        ...ticketMessagePayload(rendered, deps),
+        ...ticketMessagePayload(rendered, deps, guild),
         allowedMentions: { users: [interaction.user.id] },
       });
     }

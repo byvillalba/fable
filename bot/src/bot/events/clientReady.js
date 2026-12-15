@@ -8,6 +8,7 @@
 import { Events } from 'discord.js';
 import { sweepArchivedApplications } from '../../lib/applications/index.js';
 import { getConnectTrust } from '../../lib/core/connectTrust.js';
+import { clearStalePreviews } from '../../lib/publishing/index.js';
 import { ensureRoleMenuResetAction } from '../../lib/roleSelection/index.js';
 import {
   pruneInviteStats,
@@ -90,6 +91,16 @@ export function registerClientReady(client, stores) {
       }
     }
 
+    // A publishing preview lives in memory only, so a restart leaves every
+    // preview message of a team channel without a draft behind it.
+    for (const guild of readyClient.guilds.cache.values()) {
+      try {
+        await clearStalePreviews(readyClient, stores.publishing, guild.id);
+      } catch (error) {
+        console.warn(`[publishing] Could not clear the old previews in ${guild.name}:`, error.message);
+      }
+    }
+
     void sweepArchivedApplications({ client, applications: stores.applications }).catch((error) =>
       console.warn('[applications] Could not sweep archived tickets:', error.message),
     );
@@ -100,6 +111,11 @@ export function registerClientReady(client, stores) {
     stores.dynamicSlowModeManager?.start();
     void stores.dynamicSlowModeManager?.sweep().catch((error) => {
       console.warn('[slow-mode] Could not apply the startup slow mode:', error.message);
+    });
+
+    // Put every sticky message back at the bottom after a restart.
+    void stores.stickyMessageManager?.refreshAll().catch((error) => {
+      console.warn('[sticky] Could not restore the sticky messages:', error.message);
     });
   });
 }

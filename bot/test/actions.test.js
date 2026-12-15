@@ -46,6 +46,23 @@ test('an action can reference a stored action message', async () => {
   });
 });
 
+test('an edit action keeps the message it replaces with', async () => {
+  await withDatabase(async (db) => {
+    const store = new ActionStore(db);
+    await store.load();
+
+    const action = await store.create(GUILD_A, {
+      name: 'Switch to the rules',
+      type: 'edit',
+      messageId: 'template-2',
+    });
+
+    assert.equal(action.type, 'edit');
+    assert.equal(action.messageId, 'template-2');
+    assert.equal(action.channelId, '');
+  });
+});
+
 test('adds the message_id column to an existing actions table', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'fable-actions-'));
   const file = path.join(dir, 'fable.sqlite');

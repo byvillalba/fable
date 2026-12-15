@@ -61,6 +61,7 @@ export const DEFAULT_SECURITY = Object.freeze({
   enabled: false,
   candyEnabled: false,
   candyChannelId: '',
+  candyLogChannelId: '',
   candyMessageId: '',
   spamAction: 'timeout',
   checks: DEFAULT_SECURITY_CHECKS,

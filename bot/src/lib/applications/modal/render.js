@@ -1,5 +1,6 @@
 import { reviewButton, reviewCustomId } from '../review.js';
 import { COLOR_HEX } from '../../shared/colors.js';
+import { dateTimeForGuild, formatDateTime } from '../../shared/dateFormat.js';
 import { text } from '../../shared/text.js';
 import { defaultApplicationModal } from './normalize.js';
 import { MAX_MODAL_COMPONENTS, MAX_TITLE_LENGTH } from './constants.js';
@@ -281,7 +282,7 @@ export function renderTicketMessage(part, { guild, role, user, application }) {
     server: guild.name || 'this server',
     role: role?.name || 'the role',
     answers: formatAnswers(application?.answers),
-    date: `<t:${Math.floor(new Date(application?.createdAt || Date.now()).getTime() / 1000)}:f>`,
+    date: formatDateTime(application?.createdAt || Date.now(), dateTimeForGuild(guild)),
   };
 
   if (part.mode === 'components') {

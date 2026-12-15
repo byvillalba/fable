@@ -9,6 +9,7 @@ import { AttachmentBuilder, Events, MessageFlags } from 'discord.js';
 import { buildComponents, resolvePartComponents } from '../../lib/shared/components.js';
 import { buildComponentsV2 } from '../../lib/shared/componentsV2.js';
 import { messageV2Payload } from '../../lib/shared/embedV2.js';
+import { dateTimeForGuild } from '../../lib/shared/dateFormat.js';
 import { renderInviteEmbed, renderInviteNodes } from '../../lib/invites/index.js';
 import { scheduleJoinRoles } from '../joinRoles.js';
 import { sendWelcomeMessage } from '../welcomeMessage.js';
@@ -53,9 +54,12 @@ export function registerGuildMemberAdd(client, stores) {
       console.warn(`[invites] Could not resolve the invite for ${member.user.tag}:`, error.message);
     }
 
+    // The inviter's total after this join is counted, so the log can show it.
+    let inviterInviteCount = 0;
     if (tracking && usedInvite?.inviter?.id) {
       try {
         stores.inviteStats.record(member.guild.id, usedInvite.inviter, member);
+        inviterInviteCount = stores.inviteStats.totalFor(member.guild.id, usedInvite.inviter.id);
       } catch (error) {
         console.warn(`[invites] Could not count the invite for ${member.user.tag}:`, error.message);
       }
@@ -75,11 +79,16 @@ export function registerGuildMemberAdd(client, stores) {
         return;
       }
 
-      const content = stores.invites.render(member.guild.id, member, usedInvite);
+      const content = stores.invites.render(
+        member.guild.id,
+        member,
+        usedInvite,
+        inviterInviteCount,
+      );
 
       if (config.mode === 'components') {
         const built = buildComponentsV2(
-          renderInviteNodes(config.nodes, member, usedInvite),
+          renderInviteNodes(config.nodes, member, usedInvite, inviterInviteCount),
           stores.actions,
         );
         await channel.send({
@@ -91,7 +100,7 @@ export function registerGuildMemberAdd(client, stores) {
           allowedMentions: { parse: [] },
         });
       } else {
-        const embed = renderInviteEmbed(config.embed, member, usedInvite);
+        const embed = renderInviteEmbed(config.embed, member, usedInvite, inviterInviteCount);
         let rows = [];
         if (config.buttons.length || config.select) {
           try {
@@ -108,7 +117,12 @@ export function registerGuildMemberAdd(client, stores) {
           return;
         }
 
-        const payload = messageV2Payload({ content, embed, rows });
+        const payload = messageV2Payload({
+          content,
+          embed,
+          rows,
+          datetime: dateTimeForGuild(member.guild),
+        });
         await channel.send({
           ...(payload ?? { content: content || undefined }),
           allowedMentions: { parse: [] },

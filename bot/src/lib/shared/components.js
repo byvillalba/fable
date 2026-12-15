@@ -94,7 +94,7 @@ export function resolvePartComponents(part = {}, actions, { strict = true } = {}
  * every other button and dropdown option runs an action (`act:<id>:<ephemeral>`
  * and `<id>|<ephemeral>` values).
  */
-export function buildComponents(part = {}) {
+export function buildComponents(part = {}, { previewButtonId = '' } = {}) {
   const rows = [];
 
   const buttons = Array.isArray(part.buttons) ? part.buttons.slice(0, 5) : [];
@@ -119,6 +119,8 @@ export function buildComponents(part = {}) {
 
       if (isLink) {
         builder.setURL(button.url);
+      } else if (previewButtonId) {
+        builder.setCustomId(previewButtonId);
       } else if (isApplicationReviewCustomId(actionId)) {
         builder.setCustomId(actionId);
       } else if (reviewAction) {

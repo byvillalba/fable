@@ -9,10 +9,12 @@ import { AttachmentBuilder, MessageFlags } from 'discord.js';
 import { openApplicationModal } from '../lib/applications/index.js';
 import { handleHelpComponent } from '../lib/help/index.js';
 import { handleWarningsComponent } from '../lib/moderation/index.js';
+import { handlePublishingComponent } from '../lib/publishing/index.js';
 import { handleSetupComponent } from '../lib/setup/index.js';
 import { buildComponents, resolvePartComponents } from '../lib/shared/components.js';
 import { buildComponentsV2 } from '../lib/shared/componentsV2.js';
 import { containerPayload, messageV2Payload } from '../lib/shared/embedV2.js';
+import { dateTimeForGuild } from '../lib/shared/dateFormat.js';
 import {
   COMPONENT_REQUIRED,
   NO_ROLES_FROM_MENU,
@@ -26,6 +28,7 @@ import {
 } from '../lib/roleSelection/index.js';
 import {
   checkYourDirectMessages,
+  fableCouldNotEditTheMessage,
   fableCouldNotSendTheMessage,
   fableCouldNotSendYouADirect,
   nothingToChangeYourRolesAlreadyMatch,
@@ -49,9 +52,9 @@ export async function replyTeamDisabled(interaction) {
     .catch(() => {});
 }
 
-function actionBody(message) {
+function actionBody(message, datetime) {
   const content = String(message?.content ?? '');
-  const payload = messageV2Payload({ content, embed: message?.embed });
+  const payload = messageV2Payload({ content, embed: message?.embed, datetime });
   return payload ?? { content: content || undefined };
 }
 
@@ -86,6 +89,7 @@ function partBody(client, stores, part, guildId) {
     embed: part?.embed,
     rows,
     extraContainers: roleMenuRows,
+    datetime: dateTimeForGuild(guild),
   });
   if (payload) return payload;
   return rows.length
@@ -94,8 +98,8 @@ function partBody(client, stores, part, guildId) {
 }
 
 /** Resolves an action's reusable message, falling back to legacy inline text. */
-function actionPayload(client, stores, action) {
-  if (!action.messageId) return actionBody(action.message);
+function actionPayload(client, stores, action, guild) {
+  if (!action.messageId) return actionBody(action.message, dateTimeForGuild(guild));
   const template = stores.messages.getTemplate(action.messageId);
   if (!template) return null;
   try {
@@ -178,6 +182,8 @@ async function runRolesAction(interaction, action) {
 
 /** Answers a button or select menu that belongs to a saved action. */
 export async function handleComponent(interaction, client, stores) {
+  // The publishing panel owns its dropdown, modals and preview buttons.
+  if (await handlePublishingComponent(interaction, { client, stores })) return;
   // The /setup panels own their buttons and dropdowns; anything else falls
   // through to the stored actions below.
   if (await handleSetupComponent(interaction, stores)) return;
@@ -232,7 +238,7 @@ export async function handleComponent(interaction, client, stores) {
     return;
   }
 
-  const body = actionPayload(client, stores, action);
+  const body = actionPayload(client, stores, action, interaction.guild);
   if (!body) {
     await interaction
       .reply(containerPayload(thatActionMessageIsNoLongerAvailable, { tone: 'error' }))
@@ -247,6 +253,19 @@ export async function handleComponent(interaction, client, stores) {
       ...body,
       flags: (body.flags | (ephemeral ? MessageFlags.Ephemeral : 0)) || undefined,
     });
+    return;
+  }
+
+  // The message that carries the button is replaced for everyone.
+  if (action.type === 'edit') {
+    try {
+      await interaction.update(body);
+    } catch (error) {
+      console.warn('[components] Could not edit the message:', error.message);
+      await interaction
+        .reply(containerPayload(fableCouldNotEditTheMessage, { tone: 'error' }))
+        .catch(() => {});
+    }
     return;
   }
 

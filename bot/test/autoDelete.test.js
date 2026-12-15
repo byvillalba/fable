@@ -172,6 +172,7 @@ const STORE_KEYS = [
   'voiceChannels',
   'dynamicSlowMode',
   'autoDelete',
+  'stickyMessages',
   'warnings',
   'joinRoles',
   'actions',
@@ -181,6 +182,7 @@ const STORE_KEYS = [
   'applications',
   'team',
   'teamMonitoring',
+  'canvas',
 ];
 
 function stubStores({ autoDeleteIds = [] } = {}) {

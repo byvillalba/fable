@@ -1,0 +1,146 @@
+[
+  {
+    "id": "moderation",
+    "title": "Moderation",
+    "blurb": "Keep the server readable, with a log entry for every action.",
+    "commands": [
+      {
+        "name": "/ban",
+        "summary": "Bans a member, optionally deletes recent messages and writes the log.",
+        "options": [
+          "user",
+          "reason",
+          "delete_messages"
+        ],
+        "permission": "Ban Members"
+      },
+      {
+        "name": "/kick",
+        "summary": "Kicks a member and writes the action to the moderation log.",
+        "options": [
+          "user",
+          "reason"
+        ],
+        "permission": "Kick Members"
+      },
+      {
+        "name": "/timeout",
+        "summary": "Times a member out for a set duration.",
+        "options": [
+          "user",
+          "duration",
+          "reason"
+        ],
+        "permission": "Moderate Members"
+      },
+      {
+        "name": "/untimeout",
+        "summary": "Removes an active timeout from a member.",
+        "options": [
+          "user",
+          "reason"
+        ],
+        "permission": "Moderate Members"
+      },
+      {
+        "name": "/warn",
+        "summary": "Stores a warning for a member with a reason.",
+        "options": [
+          "user",
+          "reason"
+        ],
+        "permission": "Moderate Members"
+      },
+      {
+        "name": "/warnings",
+        "summary": "Lists a member's active warnings and lets the team clear them.",
+        "options": [
+          "user"
+        ],
+        "permission": "Moderate Members"
+      },
+      {
+        "name": "/cleanup",
+        "summary": "Deletes up to 100 messages in a channel.",
+        "options": [
+          "channel"
+        ],
+        "permission": "Manage Messages"
+      },
+      {
+        "name": "/report",
+        "summary": "Opens a private form to report a member to the team.",
+        "options": [
+          "member"
+        ],
+        "note": "The reason is typed in a private form."
+      }
+    ]
+  },
+  {
+    "id": "community",
+    "title": "Community",
+    "blurb": "Invite counts and a leaderboard for the people who grow the server.",
+    "commands": [
+      {
+        "name": "/invites user",
+        "summary": "Shows how many members one person invited, or your own count.",
+        "options": [
+          "member"
+        ],
+        "note": "Leave the member empty to see your own invites."
+      },
+      {
+        "name": "/invites top",
+        "summary": "Shows the ten members with the most invites."
+      }
+    ]
+  },
+  {
+    "id": "server",
+    "title": "Server tools",
+    "blurb": "Setup, temporary voice and the tools members use every day.",
+    "commands": [
+      {
+        "name": "/setup",
+        "summary": "Opens the step-by-step module setup inside Discord.",
+        "note": "Manage Server is required by default."
+      },
+      {
+        "name": "/voice create",
+        "summary": "Creates your own temporary voice channel and moves you in."
+      },
+      {
+        "name": "/voice lock",
+        "summary": "Locks your channel so nobody else can join."
+      },
+      {
+        "name": "/voice unlock",
+        "summary": "Opens your channel again."
+      },
+      {
+        "name": "/voice limit",
+        "summary": "Sets how many members your channel takes.",
+        "options": [
+          "members"
+        ],
+        "note": "0 removes the limit."
+      }
+    ]
+  },
+  {
+    "id": "information",
+    "title": "Information",
+    "blurb": "The two commands that explain Fable and list the rest.",
+    "commands": [
+      {
+        "name": "/about",
+        "summary": "Shows what Fable is, what Fable Connect adds and where to find both."
+      },
+      {
+        "name": "/help",
+        "summary": "Lists the commands of Fable for members and for the team."
+      }
+    ]
+  }
+]

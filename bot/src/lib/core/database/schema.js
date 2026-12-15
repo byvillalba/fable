@@ -111,6 +111,7 @@ export const SCHEMA = `
     enabled INTEGER NOT NULL DEFAULT 0,
     candy_enabled INTEGER NOT NULL DEFAULT 0,
     candy_channel_id TEXT NOT NULL DEFAULT '',
+    candy_log_channel_id TEXT NOT NULL DEFAULT '',
     candy_message_id TEXT NOT NULL DEFAULT '',
     spam_action TEXT NOT NULL DEFAULT 'timeout',
     check_new_account INTEGER NOT NULL DEFAULT 1,
@@ -164,6 +165,15 @@ export const SCHEMA = `
     guild_id TEXT PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
     channel_id TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS guild_sticky_messages (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    channel_id TEXT NOT NULL DEFAULT '',
+    message_id TEXT NOT NULL DEFAULT '',
+    part_json TEXT NOT NULL DEFAULT 'null',
     updated_at TEXT NOT NULL
   );
 
@@ -394,6 +404,45 @@ export const SCHEMA = `
     ON applications (guild_id, status, created_at);
   CREATE UNIQUE INDEX IF NOT EXISTS applications_open_user_idx
     ON applications (guild_id, user_id) WHERE status = 'open';
+
+  CREATE TABLE IF NOT EXISTS canvas_templates (
+    id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL,
+    size_id TEXT NOT NULL DEFAULT '',
+    width INTEGER NOT NULL DEFAULT 0,
+    height INTEGER NOT NULL DEFAULT 0,
+    data_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS canvas_templates_guild_idx ON canvas_templates (guild_id);
+
+  CREATE TABLE IF NOT EXISTS publishing_templates (
+    id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    channel_id TEXT NOT NULL DEFAULT '',
+    ping_role_id TEXT NOT NULL DEFAULT '',
+    ping_role_ids TEXT NOT NULL DEFAULT '',
+    variables_json TEXT NOT NULL DEFAULT '[]',
+    part_json TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS publishing_templates_guild_idx ON publishing_templates (guild_id);
+
+  CREATE TABLE IF NOT EXISTS guild_publishing (
+    guild_id TEXT PRIMARY KEY,
+    team_channel_id TEXT NOT NULL DEFAULT '',
+    panel_message_id TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
 `;
 
 /**
@@ -403,6 +452,17 @@ export const SCHEMA = `
  */
 
 export function migrateColumns(db) {
+  const publishingColumns = db.prepare('PRAGMA table_info(publishing_templates)').all();
+  if (publishingColumns.length && !publishingColumns.some((column) => column.name === 'color')) {
+    db.exec("ALTER TABLE publishing_templates ADD COLUMN color TEXT NOT NULL DEFAULT ''");
+  }
+  if (
+    publishingColumns.length &&
+    !publishingColumns.some((column) => column.name === 'ping_role_ids')
+  ) {
+    db.exec("ALTER TABLE publishing_templates ADD COLUMN ping_role_ids TEXT NOT NULL DEFAULT ''");
+  }
+
   const actionsColumns = db.prepare('PRAGMA table_info(actions)').all();
   if (!actionsColumns.some((column) => column.name === 'role_menu_id')) {
     db.exec("ALTER TABLE actions ADD COLUMN role_menu_id TEXT NOT NULL DEFAULT ''");
@@ -505,6 +565,9 @@ export function migrateColumns(db) {
   }
   if (!securityColumns.some((column) => column.name === 'check_duplicates')) {
     db.exec('ALTER TABLE guild_security ADD COLUMN check_duplicates INTEGER NOT NULL DEFAULT 1');
+  }
+  if (!securityColumns.some((column) => column.name === 'candy_log_channel_id')) {
+    db.exec("ALTER TABLE guild_security ADD COLUMN candy_log_channel_id TEXT NOT NULL DEFAULT ''");
   }
 
   const voiceColumns = db.prepare('PRAGMA table_info(guild_voice_channels)').all();

@@ -34,6 +34,8 @@ export const chooseAnExistingCategoryForTheVoice = 'Choose an existing category 
 export const chooseAnExistingTextChannelForAuto = 'Choose an existing text channel for auto delete.';
 /** Choose an existing text channel for dynamic slow mode. */
 export const chooseAnExistingTextChannelForDynamic = 'Choose an existing text channel for dynamic slow mode.';
+/** Choose an existing text channel for sticky messages. */
+export const chooseAnExistingTextChannelForSticky = 'Choose an existing text channel for sticky messages.';
 /** Choose an existing voice channel for join-to-create. */
 export const chooseAnExistingVoiceChannelForJoin = 'Choose an existing voice channel for join-to-create.';
 /** Choose the channel that should receive the team link. */
@@ -70,6 +72,8 @@ export const pickACategoryForTheVoiceChannels = 'Pick a category for the voice c
 export const pickAChannelBeforeSwitchingAutoDelete = 'Pick a channel before switching auto delete on.';
 /** Pick a channel before switching dynamic slow mode on. */
 export const pickAChannelBeforeSwitchingDynamicSlow = 'Pick a channel before switching dynamic slow mode on.';
+/** Pick a channel before switching sticky messages on. */
+export const pickAChannelBeforeSwitchingSticky = 'Pick a channel before switching sticky messages on.';
 /** Pick a channel for the Free Candy for Spammers feature. */
 export const pickAChannelForTheFreeCandy = 'Pick a channel for the Free Candy for Spammers feature.';
 /** Pick at least one role in an enabled rule before enabling join roles. */
@@ -80,6 +84,10 @@ export const reportChannelNotFound = 'Report channel not found.';
 export const roleSelectionIsNotAvailableYet = 'Role selection is not available yet.';
 /** Switch on a join role rule with at least one role first. */
 export const switchOnAJoinRoleRule = 'Switch on a join role rule with at least one role first.';
+/** Sticky messages are not available yet. */
+export const stickyMessagesIsNotAvailableYet = 'Sticky messages are not available yet.';
+/** Create a sticky message before switching the module on. */
+export const stickyMessageNeedsContent = 'Create a message before switching sticky messages on.';
 /** Team categories are turned off in the team settings. */
 export const teamCategoriesAreTurnedOff = 'Team categories are turned off in the team settings.';
 /** That member is no longer on this server. */

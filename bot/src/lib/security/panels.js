@@ -3,44 +3,60 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ContainerBuilder,
-  SeparatorBuilder,
+  MessageFlags,
   TextDisplayBuilder,
 } from 'discord.js';
-import { COLORS } from '../shared/colors.js';
-import { containerPayload } from '../shared/embedV2.js';
 import { CANDY_INFO_ID } from './constants.js';
-import { doNotSendMessagesInThisChannel } from './messages.js';
+import {
+  doNotSendMessagesInThisChannel,
+  trapChannelNote,
+  trapChannelExplanation,
+  whatIsThisExactly,
+} from './messages.js';
 
-/** The Components V2 message that sits in the trap channel. */
-export function candyPanelContainer(count) {
+/** A stored counter as a whole number of at least zero. */
+function count(value) {
+  return Math.max(0, Math.trunc(Number(value) || 0));
+}
+
+/**
+ * The Components V2 message that sits in the trap channel.
+ *
+ * It has no accent colour on purpose: the channel is a warning, not a card.
+ * The button carries the counter and opens the explanation.
+ */
+export function candyPanelContainer({ softbans = 0 } = {}) {
   const container = new ContainerBuilder();
-  container.setAccentColor(COLORS.warning);
   container.addTextDisplayComponents(
-    new TextDisplayBuilder().setContent(doNotSendMessagesInThisChannel),
+    new TextDisplayBuilder().setContent(
+      `# ${doNotSendMessagesInThisChannel}\n${trapChannelNote}`,
+    ),
   );
-  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true));
   container.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(CANDY_INFO_ID)
-        .setLabel(`Bans (${Math.max(0, Math.trunc(Number(count) || 0))})`)
-        .setStyle(ButtonStyle.Danger),
+        .setLabel(`Bans: ${count(softbans)}`)
+        .setStyle(ButtonStyle.Secondary),
     ),
   );
   return container;
 }
 
-/** The ephemeral explanation shown when the Bans button is clicked. */
-export function candyInfoPayload(count) {
-  const total = Math.max(0, Math.trunc(Number(count) || 0));
-  return containerPayload(
-    `## Free Candy for Spammers\n` +
-      'This channel is a trap for spam bots. Every message posted here triggers a softban: ' +
-      'Fable bans the author, deletes their messages from the last 7 days, then unbans the ' +
-      'account immediately. A ban is used because a kick cannot delete messages.\n\n' +
-      `**Softbans so far:** ${total}`,
-    { ephemeral: true, tone: 'info' },
+/** The ephemeral explanation and statistics behind the button. */
+export function candyInfoPayload({ softbans = 0 } = {}) {
+  const container = new ContainerBuilder();
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(
+      `## ${whatIsThisExactly}\n` +
+        `${trapChannelExplanation}\n\n` +
+        `**Bans from this channel so far:** ${count(softbans)}`,
+    ),
   );
+  return {
+    flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+    components: [container],
+  };
 }
 
 /** Whether an interaction belongs to the trap-channel button. */

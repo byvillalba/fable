@@ -8,6 +8,7 @@
 import { AttachmentBuilder, MessageFlags } from 'discord.js';
 import { buildComponents, resolvePartComponents } from '../lib/shared/components.js';
 import { buildComponentsV2 } from '../lib/shared/componentsV2.js';
+import { dateTimeForGuild } from '../lib/shared/dateFormat.js';
 import { messageV2Payload } from '../lib/shared/embedV2.js';
 import { renderWelcome } from '../lib/welcome/index.js';
 
@@ -64,6 +65,7 @@ export async function sendWelcomeMessage(stores, member) {
         content,
         embed: settingsForGuild.embed,
         rows: components,
+        datetime: dateTimeForGuild(member.guild),
       });
       await member.send(payload ?? { content: content || undefined, components });
     }
