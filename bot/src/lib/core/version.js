@@ -7,38 +7,50 @@
  * stable.
  */
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 );
 
-/** The branch of this checkout, or an empty string when there is no Git folder. */
+/**
+ * The branch of this checkout, or an empty string when there is no Git folder.
+ *
+ * Reads `.git/HEAD` directly. The service user may not own the clone, and Git
+ * refuses a repository with a different owner unless it is marked as safe; the
+ * plain file has no such restriction.
+ */
 export function currentBranch() {
   try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
-      cwd: new URL('../../../', import.meta.url),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
+    const head = readFileSync(
+      new URL('../../../../.git/HEAD', import.meta.url),
+      'utf8',
+    ).trim();
+    const match = /^ref: refs\/heads\/(.+)$/.exec(head);
+    return match ? match[1] : '';
   } catch {
     return '';
   }
 }
 
 /**
- * `stable` on main, `beta` on develop and for local runs.
+ * `stable` on a production `main` checkout, `beta` everywhere else.
  *
- * Order: explicit environment value, Git branch, then NODE_ENV. The last step
- * keeps a copied build stable when the server runs it in production.
+ * A Git checkout follows its branch: any branch other than `main` is beta, and
+ * `main` is stable only when NODE_ENV is production. A local `main` run stays
+ * beta. FABLE_RELEASE_CHANNEL applies only to a build without a `.git` folder,
+ * so a server checkout cannot turn a release into a beta build.
  */
 export function releaseChannel({ env = process.env, branch = currentBranch() } = {}) {
+  if (branch) {
+    if (branch !== 'main') return 'beta';
+    return env.NODE_ENV === 'production' ? 'stable' : 'beta';
+  }
+
   const configured = String(env.FABLE_RELEASE_CHANNEL ?? '')
     .trim()
     .toLowerCase();
   if (configured === 'stable' || configured === 'beta') return configured;
-  if (branch) return branch === 'main' ? 'stable' : 'beta';
   return env.NODE_ENV === 'production' ? 'stable' : 'beta';
 }
 

@@ -26,8 +26,11 @@ The setup below matches the current server:
 - Node.js 22.5 or newer.
 - A clone of `https://github.com/byvillalba/fable.git` at a fixed path, for
   example `/opt/fable`.
-- `bot/.env` with the real values. The bot reads `FABLE_RELEASE_CHANNEL` from
-  there; on a Git clone of `main` the automatic value is already `stable`.
+- `bot/.env` with the real values. The version channel follows the Git branch
+  and `NODE_ENV`: a `main` clone with `NODE_ENV=production` shows the plain
+  version, `develop` and local runs show `-beta`. Do not set
+  `FABLE_RELEASE_CHANNEL` on the server; the variable is only for a build
+  without a `.git` folder.
 - A service manager. The script supports a systemd service name
   (`DEPLOY_SERVICE`) or a free restart command (`DEPLOY_RESTART_COMMAND`).
 
