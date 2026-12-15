@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/byvillalba/fable/compare/v1.1.0...v1.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep the release version on main ([fa2e67e](https://github.com/byvillalba/fable/commit/fa2e67e50413f44829ed630ea5a21952ad9af47d))
+
 ## [1.1.0](https://github.com/byvillalba/fable/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
