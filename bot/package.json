@@ -1,6 +1,6 @@
 {
   "name": "fable",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fable – modular Discord bot for moderation, onboarding and server automation",
   "license": "Apache-2.0",
   "author": "Ángel Villalba (https://github.com/byvillalba)",
